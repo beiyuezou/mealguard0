@@ -6,7 +6,7 @@ import Papa from "papaparse";
 import { toast } from "sonner";
 import { Trash2, Upload } from "lucide-react";
 import { createDataset, deleteDataset, finalizeDataset, insertBatch, listDatasets, type ImportReport } from "@/lib/datasets.functions";
-import { LICENSE_RE, TABLES, parseDate, type TableType } from "@/lib/schema";
+import { LICENSE_RE, TABLES, inferCheckSource, inferTable, parseDate, type FieldDef, type TableType } from "@/lib/schema";
 import { SampleBadge } from "@/components/checkup";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -32,13 +32,29 @@ export const Route = createFileRoute("/data")({
 });
 
 const NONE = "__none";
-const BATCH = 1000;
+const BATCH = 2000;
 
-function guess(label: string, key: string, headers: string[]): string {
-  const words = [label, ...label.split(/[（）()/]/)].map((w) => w.trim()).filter((w) => w.length >= 2);
-  const hit = headers.find((h) => words.some((w) => h.includes(w) || w.includes(h))) ?? headers.find((h) => h.toLowerCase().includes(key));
-  if (key === "license") return headers.find((h) => /许可证|license|JY/i.test(h)) ?? hit ?? NONE;
-  return hit ?? NONE;
+function guess(fd: FieldDef, headers: string[]): string {
+  for (const al of fd.aliases ?? []) {
+    const exact = headers.find((h) => h.trim() === al);
+    if (exact) return exact;
+  }
+  for (const al of fd.aliases ?? []) {
+    const part = headers.find((h) => h.includes(al));
+    if (part) return part;
+  }
+  return NONE;
+}
+
+/** 平台导出的 CSV 可能是 GBK 编码：先按 UTF-8 严格解码，失败则用 GB18030 */
+async function detectEncoding(f: File): Promise<string> {
+  const buf = await f.slice(0, 256 * 1024).arrayBuffer();
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(buf.slice(0, buf.byteLength - 4));
+    return "UTF-8";
+  } catch {
+    return "GB18030";
+  }
 }
 
 function DataPage() {
@@ -56,19 +72,26 @@ function DataPage() {
   const del = useServerFn(deleteDataset);
   const table = TABLES.find((t) => t.type === tableType)!;
 
-  const pickFile = (f: File | null) => {
+  const [encoding, setEncoding] = useState("UTF-8");
+  const pickFile = async (f: File | null) => {
     setFile(f);
     setProgress(null);
     if (!f) return;
+    const enc = await detectEncoding(f);
+    setEncoding(enc);
     Papa.parse<Record<string, string>>(f, {
       header: true,
+      encoding: enc,
       preview: 5,
       skipEmptyLines: true,
       complete: (r) => {
         const hs = r.meta.fields ?? [];
         setHeaders(hs);
         setPreview(r.data);
-        setMapping(Object.fromEntries(table.fields.map((fd) => [fd.key, guess(fd.label, fd.key, hs)])));
+        const t = inferTable(hs) ?? tableType;
+        setTableType(t);
+        const def = TABLES.find((x) => x.type === t)!;
+        setMapping(Object.fromEntries(def.fields.map((fd) => [fd.key, guess(fd, hs)])));
       },
     });
   };
@@ -76,7 +99,7 @@ function DataPage() {
   const changeTable = (t: TableType) => {
     setTableType(t);
     const def = TABLES.find((x) => x.type === t)!;
-    setMapping(Object.fromEntries(def.fields.map((fd) => [fd.key, guess(fd.label, fd.key, headers)])));
+    setMapping(Object.fromEntries(def.fields.map((fd) => [fd.key, guess(fd, headers)])));
   };
 
   const missingRequired = table.fields.filter((f) => f.required && (!mapping[f.key] || mapping[f.key] === NONE));
@@ -90,11 +113,13 @@ function DataPage() {
       let dateFrom: string | null = null, dateTo: string | null = null;
       const nulls: Record<string, number> = Object.fromEntries(Object.keys(used).map((k) => [k, 0]));
       let batch: Record<string, string | null>[] = [];
+      const autoSource = inferCheckSource(headers);
       setProgress({ rows: 0, done: false });
       await new Promise<void>((resolve, reject) => {
         Papa.parse<Record<string, string>>(file, {
           header: true,
           skipEmptyLines: true,
+          encoding,
           chunkSize: 1024 * 512,
           chunk: (res, parser) => {
             parser.pause();
@@ -105,6 +130,7 @@ function DataPage() {
                 row[k] = v || null;
                 if (!v) nulls[k] = (nulls[k] ?? 0) + 1;
               }
+              if (tableType === "check" && !row["source"]) row["source"] = autoSource;
               rows++;
               if (row["license"] && LICENSE_RE.test(row["license"])) linked++;
               const d = parseDate(row[table.dateField]);
@@ -121,7 +147,9 @@ function DataPage() {
                 await insert({ data: { datasetId: id, tableType, rows: part } });
               }
             };
-            flush().then(() => { setProgress({ rows, done: false }); parser.resume(); }, (e) => { parser.abort(); reject(e); });
+            // Papa 在最后一块暂停后不会再触发 complete，所以在这里判断是否读完
+            const finished = (parser as unknown as { streamer?: { _finished?: boolean } }).streamer?._finished === true;
+            flush().then(() => { setProgress({ rows, done: false }); if (finished) resolve(); else parser.resume(); }, (e) => { parser.abort(); reject(e); });
           },
           complete: () => resolve(),
           error: (e) => reject(e),
@@ -131,7 +159,9 @@ function DataPage() {
         rows, linked, linkRate: rows ? linked / rows : 0, dateFrom, dateTo,
         fields: Object.entries(used).map(([field, column]) => ({ field, column, nullRate: rows ? (nulls[field] ?? 0) / rows : 0 })),
       };
+      console.log("IMPORT parsed", rows);
       await finalize({ data: { datasetId: id, rowCount: linked, report } });
+      console.log("IMPORT finalized");
       setProgress({ rows, done: true });
       return report;
     },
@@ -164,13 +194,14 @@ function DataPage() {
           </label>
           <label className="space-y-1.5 text-sm">
             <span className="font-medium">CSV 文件（UTF-8）</span>
-            <input type="file" accept=".csv,text/csv" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} className="block w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-accent file:px-3 file:py-1 file:text-accent-foreground" aria-label="选择 CSV 文件" />
+            <input type="file" accept=".csv,text/csv" onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} className="block w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-accent file:px-3 file:py-1 file:text-accent-foreground" aria-label="选择 CSV 文件" />
           </label>
         </div>
 
         {headers.length > 0 && (
           <>
-            <h2 className="mt-6 mb-3 font-semibold">列对应</h2>
+            <h2 className="mt-6 mb-1 font-semibold">列对应</h2>
+            <p className="mb-3 text-xs text-muted-foreground">已按平台字段名自动对应并识别表类型（文件编码：{encoding}）。行政区划代码会自动换成地市；数据状态为删除/作废的行不导入。</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {table.fields.map((f) => (
                 <label key={f.key} className="space-y-1 text-sm">
