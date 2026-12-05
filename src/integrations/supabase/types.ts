@@ -14,13 +14,495 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      app_settings: {
+        Row: {
+          id: number
+          thresholds: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          thresholds?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          thresholds?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      canteens: {
+        Row: {
+          is_sample: boolean
+          license: string
+          name: string
+          region: string
+        }
+        ComputedFields: never
+        Insert: {
+          is_sample?: boolean
+          license: string
+          name: string
+          region?: string
+        }
+        Update: {
+          is_sample?: boolean
+          license?: string
+          name?: string
+          region?: string
+        }
+        Relationships: []
+      }
+      chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          thread_id: string
+          tools: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          role: string
+          thread_id: string
+          tools?: NonNullable<Json>
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          thread_id?: string
+          tools?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "chat_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_threads: {
+        Row: {
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      datasets: {
+        Row: {
+          created_at: string
+          file_name: string
+          id: string
+          is_sample: boolean
+          mapping: NonNullable<Json>
+          report: NonNullable<Json>
+          row_count: number
+          status: string
+          table_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          id?: string
+          is_sample?: boolean
+          mapping?: NonNullable<Json>
+          report?: NonNullable<Json>
+          row_count?: number
+          status?: string
+          table_type: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          id?: string
+          is_sample?: boolean
+          mapping?: NonNullable<Json>
+          report?: NonNullable<Json>
+          row_count?: number
+          status?: string
+          table_type?: string
+        }
+        Relationships: []
+      }
+      monthly_metrics: {
+        Row: {
+          alert_avg_min: number | null
+          alert_count: number
+          alert_unhandled: number
+          check_count: number
+          check_failed: number
+          disinfection_days: number
+          disinfection_records: number
+          invoice_days: number
+          invoice_products: number
+          invoice_records: number
+          license: string
+          menu_records: number
+          month: string
+          open_days: number
+          retention_days: number
+          retention_ok: number
+          retention_records: number
+          retention_timed: number
+          top_supplier: string | null
+          top_supplier_share: number | null
+          trace_records: number
+          traced_products: number
+        }
+        ComputedFields: never
+        Insert: {
+          alert_avg_min?: number | null
+          alert_count?: number
+          alert_unhandled?: number
+          check_count?: number
+          check_failed?: number
+          disinfection_days?: number
+          disinfection_records?: number
+          invoice_days?: number
+          invoice_products?: number
+          invoice_records?: number
+          license: string
+          menu_records?: number
+          month: string
+          open_days?: number
+          retention_days?: number
+          retention_ok?: number
+          retention_records?: number
+          retention_timed?: number
+          top_supplier?: string | null
+          top_supplier_share?: number | null
+          trace_records?: number
+          traced_products?: number
+        }
+        Update: {
+          alert_avg_min?: number | null
+          alert_count?: number
+          alert_unhandled?: number
+          check_count?: number
+          check_failed?: number
+          disinfection_days?: number
+          disinfection_records?: number
+          invoice_days?: number
+          invoice_products?: number
+          invoice_records?: number
+          license?: string
+          menu_records?: number
+          month?: string
+          open_days?: number
+          retention_days?: number
+          retention_ok?: number
+          retention_records?: number
+          retention_timed?: number
+          top_supplier?: string | null
+          top_supplier_share?: number | null
+          trace_records?: number
+          traced_products?: number
+        }
+        Relationships: []
+      }
+      rec_check: {
+        Row: {
+          check_date: string | null
+          dataset_id: string
+          id: number
+          license: string
+          passed: boolean | null
+          result: string | null
+          source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          check_date?: string | null
+          dataset_id: string
+          id?: number
+          license: string
+          passed?: boolean | null
+          result?: string | null
+          source?: string | null
+        }
+        Update: {
+          check_date?: string | null
+          dataset_id?: string
+          id?: number
+          license?: string
+          passed?: boolean | null
+          result?: string | null
+          source?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rec_check_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rec_disinfection: {
+        Row: {
+          dataset_id: string
+          duration_min: number | null
+          id: number
+          license: string
+          start_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dataset_id: string
+          duration_min?: number | null
+          id?: number
+          license: string
+          start_at?: string | null
+        }
+        Update: {
+          dataset_id?: string
+          duration_min?: number | null
+          id?: number
+          license?: string
+          start_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rec_disinfection_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rec_invoice: {
+        Row: {
+          dataset_id: string
+          delivered_on: string | null
+          id: number
+          license: string
+          order_no: string | null
+          product: string | null
+          supplier: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dataset_id: string
+          delivered_on?: string | null
+          id?: number
+          license: string
+          order_no?: string | null
+          product?: string | null
+          supplier?: string | null
+        }
+        Update: {
+          dataset_id?: string
+          delivered_on?: string | null
+          id?: number
+          license?: string
+          order_no?: string | null
+          product?: string | null
+          supplier?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rec_invoice_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rec_menu: {
+        Row: {
+          dataset_id: string
+          dish: string | null
+          id: number
+          license: string
+          meal: string | null
+          menu_date: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dataset_id: string
+          dish?: string | null
+          id?: number
+          license: string
+          meal?: string | null
+          menu_date?: string | null
+        }
+        Update: {
+          dataset_id?: string
+          dish?: string | null
+          id?: number
+          license?: string
+          meal?: string | null
+          menu_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rec_menu_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rec_retention: {
+        Row: {
+          dataset_id: string
+          destroy_at: string | null
+          dish: string | null
+          id: number
+          license: string
+          meal: string | null
+          sample_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dataset_id: string
+          destroy_at?: string | null
+          dish?: string | null
+          id?: number
+          license: string
+          meal?: string | null
+          sample_at?: string | null
+        }
+        Update: {
+          dataset_id?: string
+          destroy_at?: string | null
+          dish?: string | null
+          id?: number
+          license?: string
+          meal?: string | null
+          sample_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rec_retention_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rec_temp_alert: {
+        Row: {
+          alert_at: string | null
+          dataset_id: string
+          duration_min: number | null
+          handled: boolean | null
+          handling: string | null
+          id: number
+          license: string
+          reading: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alert_at?: string | null
+          dataset_id: string
+          duration_min?: number | null
+          handled?: boolean | null
+          handling?: string | null
+          id?: number
+          license: string
+          reading?: string | null
+        }
+        Update: {
+          alert_at?: string | null
+          dataset_id?: string
+          duration_min?: number | null
+          handled?: boolean | null
+          handling?: string | null
+          id?: number
+          license?: string
+          reading?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rec_temp_alert_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rec_trace: {
+        Row: {
+          dataset_id: string
+          food_name: string | null
+          id: number
+          license: string
+          quantity: string | null
+          record_date: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          dataset_id: string
+          food_name?: string | null
+          id?: number
+          license: string
+          quantity?: string | null
+          record_date?: string | null
+        }
+        Update: {
+          dataset_id?: string
+          food_name?: string | null
+          id?: number
+          license?: string
+          quantity?: string | null
+          record_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rec_trace_dataset_id_fkey"
+            columns: ["dataset_id"]
+            isOneToOne: false
+            referencedRelation: "datasets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      recompute_metrics: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      recompute_metrics_hours: {
+        Args: { p_hours?: number }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
