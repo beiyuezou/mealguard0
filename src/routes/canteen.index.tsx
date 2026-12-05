@@ -35,7 +35,7 @@ function CanteenSearch() {
       <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
         {(data ?? []).map((c) => (
           <li key={c.license}>
-            <Link to="/canteen/$license" params={{ license: c.license }} search={{ month: "", parent: false }} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 hover:bg-muted/50">
+            <Link to="/canteen/$license" params={{ license: c.license }}  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 hover:bg-muted/50">
               <div className="min-w-0"><div className="truncate font-medium">{c.name}</div><div className="num text-xs text-muted-foreground">{c.license}</div></div>
               <span className="text-xs text-muted-foreground">{c.region}</span>
             </Link>

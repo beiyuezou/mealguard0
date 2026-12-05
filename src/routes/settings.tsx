@@ -1,0 +1,74 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { toast } from "sonner";
+import { getSettings, saveSettings } from "@/lib/data.functions";
+import { DEFAULT_THRESHOLDS, type Thresholds } from "@/lib/scoring";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+const settingsQuery = queryOptions({ queryKey: ["settings"], queryFn: () => getSettings() });
+
+export const Route = createFileRoute("/settings")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(settingsQuery),
+  head: () => ({
+    meta: [
+      { title: "设置 · 食堂体检官" },
+      { name: "description", content: "调整体检指标的红黄灯阈值与风险分口径。" },
+      { property: "og:title", content: "设置 · 食堂体检官" },
+      { property: "og:description", content: "调整体检阈值" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: SettingsPage,
+  errorComponent: () => <div className="p-10 text-center text-muted-foreground">设置加载失败</div>,
+  notFoundComponent: () => <div className="p-10 text-center">未找到</div>,
+});
+
+const FIELDS: { key: keyof Thresholds; label: string; hint: string; percent?: boolean }[] = [
+  { key: "retentionHours", label: "留样时长标准（小时）", hint: "销样 − 留样 ≥ 该值才算达标" },
+  { key: "redCoverage", label: "覆盖率红线", hint: "覆盖率低于此值为红灯", percent: true },
+  { key: "quartile", label: "黄灯分位", hint: "低于同地区该分位为黄灯（默认下四分位 25%）", percent: true },
+  { key: "declineMonths", label: "连续下降月数", hint: "连续下降这么多个月为红灯" },
+  { key: "minDrop", label: "每月最小降幅", hint: "降幅超过该值才算「下降」，避免小波动误判", percent: true },
+  { key: "redPoints", label: "每个红灯分值", hint: "风险分 = 红灯数 × 该值 + 黄灯数 × 黄灯分值" },
+  { key: "yellowPoints", label: "每个黄灯分值", hint: "" },
+  { key: "cap", label: "风险分上限", hint: "" },
+];
+
+function SettingsPage() {
+  const { data } = useSuspenseQuery(settingsQuery);
+  const [form, setForm] = useState<Thresholds>(data);
+  const save = useServerFn(saveSettings);
+  const qc = useQueryClient();
+  const m = useMutation({
+    mutationFn: (t: Thresholds) => save({ data: t }),
+    onSuccess: async () => { toast.success("已保存，体检结果已按新口径更新"); await qc.invalidateQueries(); },
+    onError: () => toast.error("保存失败，请检查数值"),
+  });
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-8">
+      <h1 className="text-2xl font-semibold tracking-tight">体检口径设置</h1>
+      <p className="mt-2 text-sm text-muted-foreground">调整后，总览、档案与 AI 回答都会按新口径计算。</p>
+      <form className="mt-6 space-y-4 rounded-xl border border-border bg-card p-5 shadow-soft" onSubmit={(e) => { e.preventDefault(); m.mutate(form); }}>
+        {FIELDS.map((f) => (
+          <label key={f.key} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_160px] sm:items-center">
+            <span className="min-w-0"><span className="block text-sm font-medium">{f.label}</span>{f.hint && <span className="block text-xs text-muted-foreground">{f.hint}</span>}</span>
+            <div className="flex items-center gap-2">
+              <Input type="number" step="any" className="num" aria-label={f.label}
+                value={f.percent ? Math.round(form[f.key] * 1000) / 10 : form[f.key]}
+                onChange={(e) => { const v = Number(e.target.value); setForm((x) => ({ ...x, [f.key]: f.percent ? v / 100 : v })); }} />
+              {f.percent && <span className="text-sm text-muted-foreground">%</span>}
+            </div>
+          </label>
+        ))}
+        <div className="flex gap-2 pt-2">
+          <Button type="submit" disabled={m.isPending}>保存</Button>
+          <Button type="button" variant="outline" onClick={() => setForm(DEFAULT_THRESHOLDS)}>恢复默认</Button>
+        </div>
+      </form>
+    </main>
+  );
+}

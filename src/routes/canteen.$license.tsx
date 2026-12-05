@@ -1,7 +1,5 @@
 import { createFileRoute, Link, notFound, type ErrorComponentProps } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { zodValidator, fallback } from "@tanstack/zod-adapter";
-import { z } from "zod";
 import { FileDown, MessageCircle, Users } from "lucide-react";
 import { getProfile } from "@/lib/data.functions";
 import { METRICS, fmtMetric, type MetricResult } from "@/lib/scoring";
@@ -10,7 +8,13 @@ import { AskBox } from "@/components/ask-box";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const search = z.object({ month: fallback(z.string(), "").default(""), parent: fallback(z.boolean(), false).default(false) });
+type ProfileSearch = { month?: string; parent?: boolean };
+const search = (s: Record<string, unknown>): ProfileSearch => {
+  const out: ProfileSearch = {};
+  if (typeof s["month"] === "string" && s["month"]) out.month = s["month"];
+  if (s["parent"] === true || s["parent"] === "true") out.parent = true;
+  return out;
+};
 
 const profileQuery = (license: string, month: string) =>
   queryOptions({
@@ -23,8 +27,8 @@ const profileQuery = (license: string, month: string) =>
   });
 
 export const Route = createFileRoute("/canteen/$license")({
-  validateSearch: zodValidator(search),
-  loaderDeps: ({ search }) => ({ month: search.month }),
+  validateSearch: search,
+  loaderDeps: ({ search }) => ({ month: search.month ?? "" }),
   loader: ({ context, params, deps }) => context.queryClient.ensureQueryData(profileQuery(params.license, deps.month)),
   head: ({ loaderData }) => {
     const title = loaderData ? `${loaderData.canteen.name} ${monthLabel(loaderData.month)}体检档案` : "食堂体检档案";
@@ -41,7 +45,7 @@ export const Route = createFileRoute("/canteen/$license")({
     };
   },
   component: Profile,
-  errorComponent: ({ error }: ErrorComponentProps) => <div className="p-10 text-center text-muted-foreground">档案加载失败：{error.message}</div>,
+  errorComponent: ({ error }: ErrorComponentProps) => <div className="p-10 text-center text-muted-foreground">档案加载失败：{error instanceof Error ? error.message : ""}</div>,
   notFoundComponent: NotFoundProfile,
 });
 
@@ -58,7 +62,8 @@ function NotFoundProfile() {
 
 function Profile() {
   const { license } = Route.useParams();
-  const s = Route.useSearch();
+  const raw = Route.useSearch();
+  const s = { month: raw.month ?? "", parent: raw.parent ?? false };
   const navigate = Route.useNavigate();
   const { data: p } = useSuspenseQuery(profileQuery(license, s.month));
   const verdict =

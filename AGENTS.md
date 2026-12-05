@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules (食堂体检官)
+- All metric math, lights and risk scores live in `src/lib/scoring.ts` (pure, unit-tested); the AI never computes numbers — it only explains tool results. Why: the brief forbids invented numbers.
+- Raw CSV rows go into `rec_*` tables keyed by license number; `recompute_metrics_hours()` rebuilds `monthly_metrics` after every import/delete/hours change. Pages and AI tools read only the aggregate. Why: datasets may reach millions of rows.
+- Lights are computed at read time from `monthly_metrics` + `app_settings.thresholds`, so threshold edits (except retention hours) need no recompute.
+- No sign-in in v1: all tables are RLS-locked with no policies and accessed only via server functions using the admin client. Why: avoids exposing data through the public key until accounts are added.
+- AI chat: `/api/chat` streams NDJSON (text / tool-start / tool-end / done / error), Responses API with function tools from `src/lib/agent.server.ts`; threads and messages persist in `chat_threads`/`chat_messages`.
+- Search params use hand-written validators returning optional keys (zod-adapter typing did not work with zod v4 here).

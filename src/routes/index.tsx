@@ -1,7 +1,5 @@
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { zodValidator, fallback } from "@tanstack/zod-adapter";
-import { z } from "zod";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getOverview } from "@/lib/data.functions";
 import { pct } from "@/lib/scoring";
@@ -10,11 +8,15 @@ import { AskBox } from "@/components/ask-box";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const search = z.object({
-  month: fallback(z.string(), "").default(""),
-  region: fallback(z.string(), "").default(""),
-  page: fallback(z.number(), 1).default(1),
-});
+type OverviewSearch = { month?: string; region?: string; page?: number };
+const search = (s: Record<string, unknown>): OverviewSearch => {
+  const out: OverviewSearch = {};
+  if (typeof s["month"] === "string" && s["month"]) out.month = s["month"];
+  if (typeof s["region"] === "string" && s["region"]) out.region = s["region"];
+  const page = Math.floor(Number(s["page"] ?? 1));
+  if (page > 1) out.page = page;
+  return out;
+};
 
 const overviewQuery = (month: string, region: string, page: number) =>
   queryOptions({
@@ -23,8 +25,8 @@ const overviewQuery = (month: string, region: string, page: number) =>
   });
 
 export const Route = createFileRoute("/")({
-  validateSearch: zodValidator(search),
-  loaderDeps: ({ search }) => ({ month: search.month, region: search.region, page: search.page }),
+  validateSearch: search,
+  loaderDeps: ({ search }) => ({ month: search.month ?? "", region: search.region ?? "", page: search.page ?? 1 }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(overviewQuery(deps.month, deps.region, deps.page)),
   head: () => ({
     meta: [
@@ -37,12 +39,13 @@ export const Route = createFileRoute("/")({
     ],
   }),
   component: Overview,
-  errorComponent: ({ error }: ErrorComponentProps) => <div className="p-10 text-center text-muted-foreground">总览加载失败：{error.message}</div>,
+  errorComponent: ({ error }: ErrorComponentProps) => <div className="p-10 text-center text-muted-foreground">总览加载失败：{error instanceof Error ? error.message : ""}</div>,
   notFoundComponent: () => <div className="p-10 text-center">未找到</div>,
 });
 
 function Overview() {
-  const s = Route.useSearch();
+  const raw = Route.useSearch();
+  const s = { month: raw.month ?? "", region: raw.region ?? "", page: raw.page ?? 1 };
   const navigate = Route.useNavigate();
   const { data } = useSuspenseQuery(overviewQuery(s.month, s.region, s.page));
   const { status, report } = data;
@@ -85,7 +88,7 @@ function Overview() {
               <Stat label="本月风险食堂（红灯）" value={`${report.cards.redCount}`} sub={`共 ${report.cards.total} 家`} tone="red" />
               <Stat label="留样时长达标率" value={pct(report.cards.retentionOk)} sub="销样 − 留样 ≥ 设定小时" />
               <Stat label="索票索证覆盖率" value={pct(report.cards.invoiceCoverage)} sub="有进货记录的开餐日占比" />
-              <Stat label="温湿度预警次数" value={`${report.cards.alerts}`} sub={`其中未见处置 ${report.cards.unhandled} 次`} tone={report.cards.unhandled > 0 ? "yellow" : undefined} />
+              <Stat label="温湿度预警次数" value={`${report.cards.alerts}`} sub={`其中未见处置 ${report.cards.unhandled} 次`} {...(report.cards.unhandled > 0 ? { tone: "yellow" as const } : {})} />
             </div>
 
             <div className="overflow-hidden rounded-xl border border-border bg-card shadow-soft">
@@ -102,7 +105,7 @@ function Overview() {
                     {report.rows.map((r) => (
                       <tr key={r.license} className="border-t border-border hover:bg-muted/40">
                         <td className="px-5 py-3">
-                          <Link to="/canteen/$license" params={{ license: r.license }} search={{ month: report.month, parent: false }} className="font-medium hover:text-primary hover:underline">{r.name}</Link>
+                          <Link to="/canteen/$license" params={{ license: r.license }} search={{ month: report.month }} className="font-medium hover:text-primary hover:underline">{r.name}</Link>
                           <div className="num text-xs text-muted-foreground">{r.license}</div>
                         </td>
                         <td className="px-3 py-3 text-muted-foreground">{r.region}</td>
