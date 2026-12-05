@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   DEFAULT_THRESHOLDS,
   METRICS,
+  coveredMetrics,
   fmtMetric,
   judgeMetric,
   metricValue,
@@ -98,13 +99,21 @@ export async function buildMonthReport(month?: string): Promise<MonthReport | nu
   }
   const current = rows.filter((r) => r.month === m);
   const trendMonths = Array.from({ length: 6 }, (_, i) => shiftMonth(m, i - 5));
+  const regionCover = new Map<string, Set<string>>();
+  for (const region of new Set([...canteens.values()].map((c) => c.region))) {
+    regionCover.set(region, coveredMetrics(rows.filter((r) => canteens.get(r.license)?.region === region)));
+  }
   const items: CanteenMonth[] = [];
   for (const row of current) {
     const canteen = canteens.get(row.license);
     if (!canteen) continue;
     const peers = current.filter((r) => canteens.get(r.license)?.region === canteen.region);
     const hist = byLicense.get(row.license) ?? [];
+    const cover = regionCover.get(canteen.region) ?? new Set();
     const results: MetricResult[] = METRICS.map((def) => {
+      if (!cover.has(def.key)) {
+        return { key: def.key, value: null, regionMedian: null, regionCut: null, light: "gray" as Light, reason: "该地区尚未接入这张表", trend: trendMonths.map((tm) => ({ month: tm, value: null })) };
+      }
       const value = metricValue(row, def.key);
       const regionValues = peers.map((p) => metricValue(p, def.key)).filter((v): v is number => v != null);
       const history = hist.filter((h) => h.month < m).map((h) => metricValue(h, def.key));

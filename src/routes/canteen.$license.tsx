@@ -67,7 +67,7 @@ function Profile() {
   const navigate = Route.useNavigate();
   const { data: p } = useSuspenseQuery(profileQuery(license, s.month));
   const verdict =
-    p.light === "red" ? "本月有指标触及红线，需要关注并建议复核。" : p.light === "yellow" ? "本月整体平稳，个别指标低于同地区水平，建议关注。" : p.light === "green" ? "本月各项记录完整，表现良好。" : "本月记录较少，暂无法判断。";
+    p.light === "red" ? "本月有指标触及红线，需要关注并建议复核。" : p.light === "yellow" ? "本月整体平稳，个别指标低于同地区水平，建议关注。" : p.light === "green" ? (p.results.some((r) => r.light === "gray") ? "已接入的指标本月表现良好；部分数据表尚未接入，未纳入评分。" : "本月各项记录完整，表现良好。") : "本月记录较少，暂无法判断。";
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">

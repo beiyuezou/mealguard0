@@ -6,7 +6,7 @@ import Papa from "papaparse";
 import { toast } from "sonner";
 import { Trash2, Upload } from "lucide-react";
 import { createDataset, deleteDataset, finalizeDataset, insertBatch, listDatasets, type ImportReport } from "@/lib/datasets.functions";
-import { LICENSE_RE, TABLES, inferCheckSource, inferTable, parseDate, type FieldDef, type TableType } from "@/lib/schema";
+import { LICENSE_RE, TABLES, inferCheckSource, isDeletedStatus, inferTable, parseDate, type FieldDef, type TableType } from "@/lib/schema";
 import { SampleBadge } from "@/components/checkup";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -132,7 +132,7 @@ function DataPage() {
               }
               if (tableType === "check" && !row["source"]) row["source"] = autoSource;
               rows++;
-              if (row["license"] && LICENSE_RE.test(row["license"])) linked++;
+              if (row["license"] && LICENSE_RE.test(row["license"]) && !isDeletedStatus(row["status"])) linked++;
               const d = parseDate(row[table.dateField]);
               if (d) {
                 if (!dateFrom || d < dateFrom) dateFrom = d;
@@ -159,9 +159,7 @@ function DataPage() {
         rows, linked, linkRate: rows ? linked / rows : 0, dateFrom, dateTo,
         fields: Object.entries(used).map(([field, column]) => ({ field, column, nullRate: rows ? (nulls[field] ?? 0) / rows : 0 })),
       };
-      console.log("IMPORT parsed", rows);
       await finalize({ data: { datasetId: id, rowCount: linked, report } });
-      console.log("IMPORT finalized");
       setProgress({ rows, done: true });
       return report;
     },
@@ -251,7 +249,7 @@ function DataPage() {
                   <Button variant="ghost" size="icon-sm" onClick={() => remove.mutate(d.id)} disabled={remove.isPending} aria-label="删除数据集"><Trash2 className="size-4" /></Button>
                 </div>
                 <div className="num mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                  <span>有效行数 <b>{d.row_count}</b></span>
+                  <span>有效行数（可关联且未删除） <b>{d.row_count}</b></span>
                   {r && "rows" in r && <>
                     <span>原始行数 <b>{r.rows}</b></span>
                     <span>可关联许可证 <b>{(r.linkRate * 100).toFixed(1)}%</b></span>

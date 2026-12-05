@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_THRESHOLDS as T, METRICS, judgeMetric, quantile, riskScore, isDeclining } from "@/lib/scoring";
+import { coveredMetrics, type MetricRow, DEFAULT_THRESHOLDS as T, METRICS, judgeMetric, quantile, riskScore, isDeclining } from "@/lib/scoring";
 
 const cov = METRICS.find((m) => m.key === "retention_coverage")!;
 const okRate = METRICS.find((m) => m.key === "retention_ok_rate")!;
@@ -25,5 +25,12 @@ describe("体检口径", () => {
   });
   it("未见记录不判灯", () => {
     expect(judgeMetric(cov, null, [0.9], [], T).light).toBe("gray");
+  });
+  it("该地区没有接入的表不判红灯（未接入≠未执行）", () => {
+    const row = { retention_records: 20, disinfection_records: 0, invoice_records: 0, trace_records: 0, alert_count: 0 } as unknown as MetricRow;
+    const c = coveredMetrics([row]);
+    expect(c.has("retention_coverage")).toBe(true);
+    expect(c.has("disinfection_rate")).toBe(false);
+    expect(c.has("invoice_coverage")).toBe(false);
   });
 });

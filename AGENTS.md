@@ -36,3 +36,6 @@ use the editor.
 - No sign-in in v1: all tables are RLS-locked with no policies and accessed only via server functions using the admin client. Why: avoids exposing data through the public key until accounts are added.
 - AI chat: `/api/chat` streams NDJSON (text / tool-start / tool-end / done / error), Responses API with function tools from `src/lib/agent.server.ts`; threads and messages persist in `chat_threads`/`chat_messages`.
 - Search params use hand-written validators returning optional keys (zod-adapter typing did not work with zod v4 here).
+- Import auto-mapping uses `aliases` in `src/lib/schema.ts`, taken from the real field names in the platform's dataset catalogue; region comes from `机构所在行政区划代码` (first 4 digits → city) because platform tables have no canteen name. Why: real CSVs only carry the licence number and division code.
+- A metric whose source table has no records for the canteen's region in the 6-month window is gray "未接入", never red (`coveredMetrics`). Why: 未接入/未见记录 ≠ 未执行.
+- The DB rejects DELETE without WHERE; SQL functions must use `where true`.

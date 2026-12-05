@@ -77,6 +77,26 @@ export const METRICS: MetricDef[] = [
   { key: "supplier_concentration", label: "供应商集中度", group: "supply", kind: "rate", higherIsBetter: false, coverage: false, table: "校园食堂索票索证记录" },
 ];
 
+/** 每个指标依赖的记录数字段：该地区在近 6 个月内这张表一条都没有，就视为「未接入」而不是「未执行」 */
+export const METRIC_SOURCE: Record<MetricKey, (keyof MetricRow)[]> = {
+  retention_coverage: ["retention_records"],
+  retention_ok_rate: ["retention_records"],
+  disinfection_rate: ["disinfection_records"],
+  alert_count: ["alert_count"],
+  invoice_coverage: ["invoice_records"],
+  trace_coverage: ["trace_records", "invoice_records"],
+  supplier_concentration: ["invoice_records"],
+};
+
+/** rows：同一地区近 6 个月的全部月度行 */
+export function coveredMetrics(rows: MetricRow[]): Set<MetricKey> {
+  const out = new Set<MetricKey>();
+  for (const key of Object.keys(METRIC_SOURCE) as MetricKey[]) {
+    if (METRIC_SOURCE[key].every((f) => rows.some((r) => Number(r[f] ?? 0) > 0))) out.add(key);
+  }
+  return out;
+}
+
 const ratio = (a: number, b: number): number | null => (b > 0 ? Math.min(1, a / b) : null);
 
 export function metricValue(r: MetricRow, key: MetricKey): number | null {
