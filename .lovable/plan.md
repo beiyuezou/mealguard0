@@ -21,12 +21,10 @@
 白底与浅暖灰，沉稳青绿主色，红黄绿只用于状态；中文无衬线，数字用表格数字、大号醒目；中等圆角、极轻阴影、留白充足；档案页有打印样式。
 
 ## 技术细节
-- 启用 Lovable Cloud：表 canteens（许可证号、名称、地区）、datasets（上传批次、表类型、列映射、导入报告、是否示例）、各原始记录表（sample_retention、invoices、temp_alerts、disinfection、traceability、menus、checks）、monthly_metrics（每食堂每月指标、灯、风险分）、settings（阈值）。按许可证号与日期建索引。
+- 启用 Lovable Cloud：表 canteens（许可证号、名称、地区）、datasets（上传批次、表类型、列映射、导入报告、是否示例）、各原始记录表（sample_retention、invoices、temp_alerts、disinfection、traceability、menus、checks）、monthly_metrics（每食堂每月指标、灯、风险分）、settings（阈值）、chat_threads 与 chat_messages（会话与消息存云端，暂无登录时所有人共享）。按许可证号与日期建索引。
 - 导入：浏览器分块读取 CSV、按映射分批发送到服务端函数写入；导入完成后服务端用 SQL 聚合重算 monthly_metrics，同地区中位数与四分位用 percentile_cont。
 - 页面只读聚合表，排行与记录分页。
 - AI：Lovable AI Gateway（默认文本模型，Responses 流式 + 函数工具），工具在服务端查询 monthly_metrics；输出前过滤个人信息字段。
 - 示例数据：种子约 30 家食堂 × 6 个月，覆盖杭州、金华等地区，界面标「示例数据」。
 - 指标与灯的计算写单元测试。
 
-## 待确认
-AI 对话历史的形式与保存方式（见问题）。
