@@ -138,7 +138,7 @@ function ChatWindow({ threadId }: { threadId: string }) {
                   );
                 })}
                 {m.role === "assistant" ? (
-                  m.content ? <MessageResponse>{m.content}</MessageResponse> : busy && idx === messages.length - 1 ? <Shimmer>体检官正在查数据…</Shimmer> : null
+                  m.content ? <><MessageResponse>{m.content}</MessageResponse><p className="mt-2 text-xs text-muted-foreground">由 AI 生成，仅供参考 · 数据来源：浙江省公共数据开放平台</p></> : busy && idx === messages.length - 1 ? <Shimmer>体检官正在查数据…</Shimmer> : null
                 ) : (
                   <span className="whitespace-pre-wrap">{m.content}</span>
                 )}

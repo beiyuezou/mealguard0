@@ -153,7 +153,7 @@ export async function buildMonthReport(month?: string): Promise<MonthReport | nu
 }
 
 export async function dataStatus() {
-  const { data: ds } = await supabaseAdmin.from("datasets").select("table_type,is_sample,row_count,status").eq("status", "done");
+  const { data: ds } = await supabaseAdmin.from("datasets").select("table_type,is_sample,row_count,status").eq("status", "done").eq("review_status", "approved");
   const tables = [...new Set((ds ?? []).filter((d) => d.row_count > 0).map((d) => d.table_type))];
   const months = await listMonths();
   const { count } = await supabaseAdmin.from("canteens").select("*", { count: "exact", head: true });
@@ -276,7 +276,7 @@ export const RECON_TABLES: Record<string, string> = {
 Object.assign(TABLE_LABELS, RECON_TABLES);
 
 export async function reconCover(): Promise<Record<RuleKey, boolean>> {
-  const { data } = await supabaseAdmin.from("datasets").select("table_type,row_count").eq("status", "done").gt("row_count", 0);
+  const { data } = await supabaseAdmin.from("datasets").select("table_type,row_count").eq("status", "done").eq("review_status", "approved").gt("row_count", 0);
   const has = new Set((data ?? []).map((d) => d.table_type));
   return { money: has.has("fund_flow"), spend: has.has("meal_fee") || has.has("diners") || has.has("swill"), batch: has.has("purchase_filing") && (has.has("cert_tag") || has.has("znm_promise")) };
 }

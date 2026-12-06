@@ -44,6 +44,24 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+// 传输安全：强制 HTTPS（HSTS）并加常见安全响应头
+function withSecurityHeaders(response: Response): Response {
+  try {
+    const h = response.headers;
+    h.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    h.set("X-Content-Type-Options", "nosniff");
+    h.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    h.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    return response;
+  } catch {
+    // 不可变响应头（如透传的 fetch 响应）：复制一份再加
+    const r = new Response(response.body, response);
+    r.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    r.headers.set("X-Content-Type-Options", "nosniff");
+    return r;
+  }
+}
+
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
@@ -52,7 +70,7 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {

@@ -39,9 +39,9 @@ function RegulatorBoard() {
   const qc = useQueryClient();
   const save = useServerFn(setReviewFlag);
   const m = useMutation({
-    mutationFn: (v: { license: string; month: string; reviewed: boolean }) => save({ data: v }),
-    onSuccess: () => { toast.success("已更新人工核查标记"); void qc.invalidateQueries({ queryKey: ["regulator"] }); },
-    onError: () => toast.error("保存失败"),
+    mutationFn: (v: { license: string; month: string; reviewed: boolean; conclusion?: "属实线索" | "数据问题" | "已排除" }) => save({ data: v }),
+    onSuccess: () => { toast.success("已保存人工复核结论"); void qc.invalidateQueries({ queryKey: ["regulator"] }); },
+    onError: (e) => toast.error(e instanceof Error && e.message.includes("审阅员") ? e.message : "保存失败：请先用审阅员账号登录"),
   });
   const r = data.report;
   if (!r) return <main className="p-10 text-center text-muted-foreground">还没有数据。</main>;
@@ -52,7 +52,7 @@ function RegulatorBoard() {
         <div className="min-w-0">
           <p className="text-sm font-medium text-primary">监管看板 · 大众也听得懂的指标</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">哪几家最该先看 · {monthLabel(r.month)}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">按钱菜差值率排序，可人工标记「已核」移到末尾。数据截止 {r.cutoff}。{data.status.hasSample && <SampleBadge />}</p>
+          <p className="mt-1 text-sm text-muted-foreground">按钱菜差值率排序，未复核的线索显示「待人工复核」，审阅员登录后选择复核结论，已复核的移到末尾。数据截止 {r.cutoff}。{data.status.hasSample && <SampleBadge />}</p>
         </div>
         <Select value={r.month} onValueChange={(v) => navigate({ search: { month: v } })}>
           <SelectTrigger className="w-36" aria-label="月份"><SelectValue /></SelectTrigger>
@@ -92,7 +92,11 @@ function RegulatorBoard() {
                   <td className="px-3 py-3"><div className="flex flex-wrap gap-1">{row.rules.map((x) => <span key={x.key} title={x.finding} className="inline-flex items-center gap-1 text-xs">{x.title}<RuleBadge status={x.status} display={x.display} /></span>)}</div></td>
                   <td className="px-3 py-3 text-xs text-muted-foreground">{flagged.length ? flagged.map((x) => <p key={x.key}>{x.who}：{x.what}</p>) : "—"}</td>
                   <td className="px-4 py-3">
-                    <Button size="sm" variant={row.reviewed ? "secondary" : "outline"} disabled={m.isPending} onClick={() => m.mutate({ license: row.license, month: r.month, reviewed: !row.reviewed })}>{row.reviewed ? "撤销已核" : "标记已核"}</Button>
+                    {row.reviewed ? (
+                      <div className="space-y-1 text-xs"><div className="font-medium">{row.conclusion ?? "已核"}</div>{row.reviewer && <div className="text-muted-foreground">{row.reviewer}</div>}<Button size="sm" variant="secondary" disabled={m.isPending} onClick={() => m.mutate({ license: row.license, month: r.month, reviewed: false })}>撤销</Button></div>
+                    ) : (
+                      <div className="flex flex-col gap-1">{(["属实线索", "数据问题", "已排除"] as const).map((c) => <Button key={c} size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate({ license: row.license, month: r.month, reviewed: true, conclusion: c })}>{c}</Button>)}</div>
+                    )}
                   </td>
                 </tr>
               );

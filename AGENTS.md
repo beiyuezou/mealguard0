@@ -33,7 +33,7 @@ use the editor.
 - All metric math, lights and risk scores live in `src/lib/scoring.ts` (pure, unit-tested); the AI never computes numbers — it only explains tool results. Why: the brief forbids invented numbers.
 - Raw CSV rows go into `rec_*` tables keyed by license number; `recompute_metrics_hours()` rebuilds `monthly_metrics` after every import/delete/hours change. Pages and AI tools read only the aggregate. Why: datasets may reach millions of rows.
 - Lights are computed at read time from `monthly_metrics` + `app_settings.thresholds`, so threshold edits (except retention hours) need no recompute.
-- No sign-in in v1: all tables are RLS-locked with no policies and accessed only via server functions using the admin client. Why: avoids exposing data through the public key until accounts are added.
+- Visitors browse without sign-in; all data tables stay RLS-locked and are read via server functions with the admin client. Every write (import, delete, thresholds, review) uses `requireSupabaseAuth` + `requireReviewer` (`src/lib/review.server.ts`, roles in `user_roles`, first signup becomes admin) and writes `audit_log`. Why: human review must be attributable.
 - AI chat: `/api/chat` streams NDJSON (text / tool-start / tool-end / done / error), Responses API with function tools from `src/lib/agent.server.ts`; threads and messages persist in `chat_threads`/`chat_messages`.
 - Search params use hand-written validators returning optional keys (zod-adapter typing did not work with zod v4 here).
 - Import auto-mapping uses `aliases` in `src/lib/schema.ts`, taken from the real field names in the platform's dataset catalogue; region comes from `机构所在行政区划代码` (first 4 digits → city) because platform tables have no canteen name. Why: real CSVs only carry the licence number and division code.
@@ -43,3 +43,6 @@ use the editor.
 - The import page decodes the whole CSV with TextDecoder before Papa parses it. Why: FileReader honours a BOM over the given encoding and garbled real files.
 - Reconciliation rules (money/spend/batch) are pure functions in `scoring.ts` (`reconcileRules`); `recompute_reconcile()` (called by `recompute_metrics_hours`) fills the reconcile columns of `monthly_metrics`; a rule is gray when its source dataset type is absent (`reconCover`). Why: frame first, light up when restricted data arrives.
 - Farm-side tables (`rec_cert_tag`, `rec_znm_promise`) have nullable licence; fund flows without a licence are linked via bill number → `rec_invoice.order_no`.
+- Recompute SQL reads `approved_rec_*` views, which only include datasets with `review_status='approved'`; new imports are `pending` until approved on /review. Why: human review before data affects lights.
+- Sensitive columns (fund-flow payer/bill_no, meal-fee bill_no, correction contact) are AES-GCM encrypted in `crypto.server.ts` with `DATA_ENC_KEY`; payee stays plain because SQL matches it to invoice suppliers. Why: storage encryption without breaking reconciliation.
+- Data source (浙江省公共数据开放平台) is shown in the site footer, AI citations and reports; security headers (HSTS etc.) are set in `src/server.ts`.

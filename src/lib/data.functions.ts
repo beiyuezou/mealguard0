@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Thresholds } from "./scoring";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const actorOf = (claims: Record<string, unknown>) => (typeof claims["email"] === "string" ? (claims["email"] as string) : "未知账号");
 
 export const getOverview = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ month: z.string().optional(), page: z.number().int().min(1).default(1), region: z.string().optional() }).parse(d))
@@ -85,6 +88,11 @@ export const getProfile = createServerFn({ method: "GET" })
       topSupplier: item.row.top_supplier,
       checks: { count: item.row.check_count, failed: item.row.check_failed },
       recon: (await buildReconcile(report.month, item.canteen.license)).items.get(item.canteen.license) ?? [],
+      review: await (async () => {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: f } = await supabaseAdmin.from("review_flags").select("reviewed,conclusion,reviewer").eq("license", item.canteen.license).eq("month", report.month).maybeSingle();
+        return { reviewed: f?.reviewed ?? false, conclusion: f?.conclusion ?? null };
+      })(),
     };
   });
 
@@ -107,14 +115,18 @@ const thresholdsSchema = z.object({
 });
 
 export const saveSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => thresholdsSchema.parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { requireReviewer, audit } = await import("./review.server");
+    await requireReviewer(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getThresholds } = await import("./report.server");
     const before = await getThresholds();
     const t: Thresholds = data;
     const { error } = await supabaseAdmin.from("app_settings").update({ thresholds: t, updated_at: new Date().toISOString() }).eq("id", 1);
     if (error) throw new Error("保存失败");
+    await audit(actorOf(context.claims as Record<string, unknown>), "修改阈值", "app_settings", { before, after: t });
     if (before.retentionHours !== t.retentionHours) {
       await supabaseAdmin.rpc("recompute_metrics_hours", { p_hours: t.retentionHours });
     }
@@ -131,7 +143,7 @@ export const getRegulatorBoard = createServerFn({ method: "GET" })
     const t = await getThresholds();
     if (!report) return { report: null, status, thresholds: t };
     const { cover, items } = await buildReconcile(report.month);
-    const { data: flags } = await supabaseAdmin.from("review_flags").select("license,reviewed,note").eq("month", report.month);
+    const { data: flags } = await supabaseAdmin.from("review_flags").select("license,reviewed,note,conclusion,reviewer").eq("month", report.month);
     const flagMap = new Map((flags ?? []).map((f) => [f.license, f]));
     const rows = report.items.map((i) => {
       const rules = items.get(i.canteen.license) ?? [];
@@ -142,7 +154,7 @@ export const getRegulatorBoard = createServerFn({ method: "GET" })
         score: i.score, light: i.light, gapRate: money?.status === "gray" ? null : (money?.value ?? null),
         rules: rules.map((r) => ({ key: r.key, title: r.title, status: r.status, display: r.display, finding: r.finding, who: r.who, what: r.what })),
         flagCount: rules.filter((r) => r.status === "flag").length,
-        reviewed: flag?.reviewed ?? false, note: flag?.note ?? null,
+        reviewed: flag?.reviewed ?? false, note: flag?.note ?? null, conclusion: flag?.conclusion ?? null, reviewer: flag?.reviewer ?? null,
       };
     });
     // 排序：未人工核的在前；按差值率降序，再按异常条数、风险分
@@ -156,10 +168,15 @@ export const getRegulatorBoard = createServerFn({ method: "GET" })
   });
 
 export const setReviewFlag = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ license: z.string().max(40), month: z.string().regex(/^\d{4}-\d{2}-01$/), reviewed: z.boolean(), note: z.string().max(200).optional() }).parse(d))
-  .handler(async ({ data }) => {
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ license: z.string().max(40), month: z.string().regex(/^\d{4}-\d{2}-01$/), reviewed: z.boolean(), conclusion: z.enum(["属实线索", "数据问题", "已排除"]).optional(), note: z.string().max(200).optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { requireReviewer, audit } = await import("./review.server");
+    await requireReviewer(context.userId);
+    const actor = actorOf(context.claims as Record<string, unknown>);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("review_flags").upsert({ license: data.license, month: data.month, reviewed: data.reviewed, note: data.note ?? null, updated_at: new Date().toISOString() });
+    const { error } = await supabaseAdmin.from("review_flags").upsert({ license: data.license, month: data.month, reviewed: data.reviewed, conclusion: data.reviewed ? (data.conclusion ?? null) : null, reviewer: data.reviewed ? actor : null, note: data.note ?? null, updated_at: new Date().toISOString() });
     if (error) throw new Error("保存失败");
+    await audit(actor, data.reviewed ? `人工复核：${data.conclusion ?? "已核"}` : "撤销人工复核", `${data.license} ${data.month}`);
     return { ok: true };
   });

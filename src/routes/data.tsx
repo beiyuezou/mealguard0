@@ -9,6 +9,9 @@ import { createDataset, deleteDataset, finalizeDataset, insertBatch, listDataset
 import { LICENSE_RE, TABLES, inferCheckSource, isDeletedStatus, inferTable, parseDate, isBlank, cityFromFileName, REGION_CODES, type FieldDef, type TableType } from "@/lib/schema";
 import { SampleBadge } from "@/components/checkup";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Link } from "@tanstack/react-router";
+import { useRoles } from "@/hooks/use-roles";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -77,11 +80,16 @@ function DataPage() {
 
   const [encoding, setEncoding] = useState("UTF-8");
   const [city, setCity] = useState<string>(NONE);
+  const [sourceName, setSourceName] = useState("");
+  const [downloadedOn, setDownloadedOn] = useState("");
+  const { roles, ready } = useRoles();
+  const canEdit = !!roles?.reviewer;
   const pickFile = async (f: File | null) => {
     setFile(f);
     setProgress(null);
     if (!f) return;
     setCity(cityFromFileName(f.name) ?? NONE);
+    setSourceName(f.name.replace(/\.csv$/i, ""));
     const enc = await detectEncoding(f);
     setEncoding(enc);
     Papa.parse<Record<string, string>>(f, {
@@ -113,7 +121,7 @@ function DataPage() {
     mutationFn: async () => {
       if (!file) throw new Error("请先选择文件");
       const used = Object.fromEntries(Object.entries(mapping).filter(([, v]) => v && v !== NONE));
-      const { id } = await create({ data: { tableType, fileName: file.name, mapping: used } });
+      const { id } = await create({ data: { tableType, fileName: file.name, mapping: used, ...(sourceName.trim() ? { sourceName: sourceName.trim() } : {}), ...(downloadedOn ? { downloadedOn } : {}) } });
       let rows = 0, linked = 0;
       let dateFrom: string | null = null, dateTo: string | null = null;
       const nulls: Record<string, number> = Object.fromEntries(Object.keys(used).map((k) => [k, 0]));
@@ -173,7 +181,7 @@ function DataPage() {
       return report;
     },
     onSuccess: async (r) => {
-      toast.success(`导入完成：${r.rows} 行，可关联 ${(r.linkRate * 100).toFixed(1)}%`);
+      toast.success(`导入完成：${r.rows} 行，可关联 ${(r.linkRate * 100).toFixed(1)}%。审阅员审阅通过后才参与体检。`);
       setFile(null); setHeaders([]); setPreview([]);
       await qc.invalidateQueries();
     },
@@ -188,7 +196,10 @@ function DataPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-2xl font-semibold tracking-tight">数据管理</h1>
-      <p className="mt-2 text-sm text-muted-foreground">上传从浙江公共数据开放平台下载的 CSV，选择它属于哪张表，再把列对应到标准字段。各表通过食品经营许可证编号关联到同一家食堂。</p>
+      <p className="mt-2 text-sm text-muted-foreground">上传从浙江公共数据开放平台下载的 CSV，选择它属于哪张表，再把列对应到标准字段。各表通过食品经营许可证编号关联到同一家食堂。新导入的数据需审阅员在「审阅」页核对通过后，才参与体检计算。</p>
+      {ready && !canEdit && (
+        <p className="mt-4 rounded-lg border border-status-yellow/40 bg-status-yellow/10 px-4 py-3 text-sm">导入和删除数据需要审阅员账号。<Link to="/auth" className="font-medium text-primary underline">登录</Link></p>
+      )}
 
       <section className="mt-6 rounded-xl border border-border bg-card p-5 shadow-soft">
         <div className="grid gap-4 md:grid-cols-2">
@@ -208,6 +219,14 @@ function DataPage() {
                 {Object.values(REGION_CODES).map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
               </SelectContent>
             </Select>
+          </label>
+          <label className="space-y-1.5 text-sm">
+            <span className="font-medium">平台上的数据集名称（来源）</span>
+            <Input value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder="如：金华市校园食堂监督抽检" />
+          </label>
+          <label className="space-y-1.5 text-sm">
+            <span className="font-medium">下载日期</span>
+            <Input type="date" value={downloadedOn} onChange={(e) => setDownloadedOn(e.target.value)} />
           </label>
           <label className="space-y-1.5 text-sm">
             <span className="font-medium">CSV 文件（UTF-8）</span>
@@ -240,7 +259,7 @@ function DataPage() {
               </table>
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Button onClick={() => runImport.mutate()} disabled={runImport.isPending || missingRequired.length > 0}><Upload className="size-4" />开始导入</Button>
+              <Button onClick={() => runImport.mutate()} disabled={!canEdit || runImport.isPending || missingRequired.length > 0}><Upload className="size-4" />开始导入</Button>
               {missingRequired.length > 0 && <span className="text-sm text-destructive">还需对应：{missingRequired.map((f) => f.label).join("、")}</span>}
             </div>
           </>
@@ -262,10 +281,10 @@ function DataPage() {
               <div key={d.id} className="rounded-xl border border-border bg-card p-4 shadow-soft">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 font-medium">{TABLES.find((t) => t.type === d.table_type)?.label ?? d.table_type}{d.is_sample && <SampleBadge />}{d.status !== "done" && <span className="text-xs text-status-yellow">未完成</span>}</div>
-                    <div className="truncate text-xs text-muted-foreground">{d.file_name} · {new Date(d.created_at).toLocaleString("zh-CN")}</div>
+                    <div className="flex flex-wrap items-center gap-2 font-medium">{TABLES.find((t) => t.type === d.table_type)?.label ?? d.table_type}{d.is_sample && <SampleBadge />}{d.status !== "done" && <span className="text-xs text-status-yellow">未完成</span>}{d.status === "done" && <span className={`text-xs ${d.review_status === "approved" ? "text-status-green" : d.review_status === "rejected" ? "text-destructive" : "text-status-yellow"}`}>{d.review_status === "approved" ? "已审阅" : d.review_status === "rejected" ? "已驳回" : "待审阅"}</span>}</div>
+                    <div className="truncate text-xs text-muted-foreground">{d.source_platform} · {d.source_name ?? d.file_name}{d.downloaded_on ? ` · 下载于 ${d.downloaded_on}` : ""} · {new Date(d.created_at).toLocaleString("zh-CN")}</div>
                   </div>
-                  <Button variant="ghost" size="icon-sm" onClick={() => remove.mutate(d.id)} disabled={remove.isPending} aria-label="删除数据集"><Trash2 className="size-4" /></Button>
+                  <Button variant="ghost" size="icon-sm" onClick={() => remove.mutate(d.id)} disabled={!canEdit || remove.isPending} aria-label="删除数据集"><Trash2 className="size-4" /></Button>
                 </div>
                 <div className="num mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
                   <span>有效行数（可关联且未删除） <b>{d.row_count}</b></span>

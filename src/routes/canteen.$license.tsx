@@ -107,11 +107,17 @@ function Profile() {
             )}
           </div>
           {!s.parent && <p className="mt-4 text-sm font-medium">{verdict}</p>}
+          <p className="mt-2 text-xs text-muted-foreground">
+            {p.review.reviewed ? `人工复核结论：${p.review.conclusion ?? "已核"}` : p.light === "red" || p.light === "yellow" ? "以上为系统线索，正在等待人工复核，不是处罚结论。" : "系统自动体检结果，未经人工复核。"}
+            {" "}数据来源：浙江省公共数据开放平台，截止 {p.cutoff}。
+          </p>
+          {!p.review.reviewed && <p className="mt-2 hidden text-center text-lg font-semibold tracking-widest text-status-red print:block">草稿 · 未经人工复核，不作正式报告使用</p>}
         </header>
 
         {s.parent ? (
           <section className="space-y-4 px-6 py-8 text-base leading-relaxed sm:px-8">
             <h2 className="flex items-center gap-2 text-lg font-semibold"><LightDot light={p.light} className="size-3" />这个月食堂怎么样？</h2>
+            {p.light === "red" && !p.review.reviewed && <p className="rounded-lg bg-status-yellow-soft px-4 py-2 text-sm">有几项记录需要关注，<b>正在人工核实</b>，核实前不代表食堂有问题。</p>}
             <ul className="space-y-3">{p.parent.map((t) => <li key={t} className="rounded-lg bg-muted/60 px-4 py-3">{t}</li>)}</ul>
             <details className="rounded-lg border border-border px-4 py-3 text-sm">
               <summary className="cursor-pointer font-medium">点开看原始记录和算式</summary>

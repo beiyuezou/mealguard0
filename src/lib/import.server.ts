@@ -1,8 +1,11 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { encryptText } from "./crypto.server";
 import { LICENSE_RE, isDeletedStatus, parseDate, parseDateTime, regionFrom, type TableType } from "./schema";
 
 type Raw = Record<string, string | null>;
-const txt = (v: string | null | undefined) => (v && v.trim() ? v.trim().slice(0, 500) : null);
+// 个人信息最小化：手机号、身份证号一律在入库前去掉
+const scrub = (v: string) => v.replace(/(?<!\d)1[3-9]\d{9}(?!\d)/g, "[已隐藏]").replace(/(?<!\d)\d{17}[\dXx](?!\d)/g, "[已隐藏]");
+const txt = (v: string | null | undefined) => (v && v.trim() ? scrub(v.trim().slice(0, 500)) : null);
 const num = (v: string | null | undefined) => {
   const n = v ? Number(v.replace(/[^\d.-]/g, "")) : NaN;
   return Number.isFinite(n) ? n : null;
@@ -76,10 +79,11 @@ export async function insertRows(datasetId: string, type: TableType, rows: Raw[]
       ({ error } = await supabaseAdmin.from("rec_check").insert(valid.map((r) => ({ ...base(r), check_date: parseDate(r["check_date"]), source: txt(r["source"]), result: txt(r["result"]), passed: txt(r["source"]) === "AI抓拍" ? false : passed(txt(r["result"])) }))));
       break;
     case "fund_flow":
-      ({ error } = await supabaseAdmin.from("rec_fund_flow").insert(valid.map((r) => ({ ...base(r), pay_date: parseDate(r["pay_date"]), payer: txt(r["payer"]), payee: txt(r["payee"]), amount: num(r["amount"]), summary: txt(r["summary"]), bill_no: txt(r["bill_no"]) }))));
+      // 付款方、票据号加密存储；收款方是供应商单位名，需与索票索证比对，明文保存
+      ({ error } = await supabaseAdmin.from("rec_fund_flow").insert(await Promise.all(valid.map(async (r) => ({ ...base(r), pay_date: parseDate(r["pay_date"]), payer: await encryptText(txt(r["payer"])), payee: txt(r["payee"]), amount: num(r["amount"]), summary: txt(r["summary"]), bill_no: await encryptText(txt(r["bill_no"])) })))));
       break;
     case "meal_fee":
-      ({ error } = await supabaseAdmin.from("rec_meal_fee").insert(valid.map((r) => ({ ...base(r), month: parseDate(r["month"]) ?? parseDate(`${r["month"] ?? ""}-01`), income: num(r["income"]), expense: num(r["expense"]), balance: num(r["balance"]), bill_no: txt(r["bill_no"]) }))));
+      ({ error } = await supabaseAdmin.from("rec_meal_fee").insert(await Promise.all(valid.map(async (r) => ({ ...base(r), month: parseDate(r["month"]) ?? parseDate(`${r["month"] ?? ""}-01`), income: num(r["income"]), expense: num(r["expense"]), balance: num(r["balance"]), bill_no: await encryptText(txt(r["bill_no"])) })))));
       break;
     case "diners":
       ({ error } = await supabaseAdmin.from("rec_diners").insert(valid.map((r) => ({ ...base(r), dine_date: parseDate(r["dine_date"]), meal: txt(r["meal"]), persons: num(r["persons"]) }))));

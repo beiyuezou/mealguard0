@@ -36,6 +36,13 @@
       "when": 1796571136492,
       "tag": "0004_list_months_fn",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796584199757,
+      "tag": "0005_review_compliance_encryption",
+      "breakpoints": true
     }
   ]
 }
