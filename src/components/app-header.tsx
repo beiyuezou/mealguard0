@@ -4,6 +4,8 @@ import { BrandMark } from "./checkup";
 const NAV = [
   { to: "/", label: "总览" },
   { to: "/canteen", label: "食堂档案" },
+  { to: "/board/parent", label: "家长看板" },
+  { to: "/board/regulator", label: "监管看板" },
   { to: "/chat", label: "AI 对话" },
   { to: "/data", label: "数据管理" },
   { to: "/settings", label: "设置" },

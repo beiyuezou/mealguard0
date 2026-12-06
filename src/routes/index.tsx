@@ -76,6 +76,17 @@ function Overview() {
         )}
       </section>
 
+      <div className="mb-6 grid gap-3 md:grid-cols-2">
+        <Link to="/board/parent" className="rounded-xl border border-border bg-card p-4 shadow-soft hover:border-primary/50">
+          <div className="font-semibold">家长看板 <span className="ml-1 text-xs font-normal text-primary">看得懂、用得上</span></div>
+          <p className="mt-1 text-sm text-muted-foreground">吃了什么、留样多久、碗筷哪天消毒，每条都能看算式。</p>
+        </Link>
+        <Link to="/board/regulator" className="rounded-xl border border-border bg-card p-4 shadow-soft hover:border-primary/50">
+          <div className="font-semibold">监管看板 <span className="ml-1 text-xs font-normal text-primary">钱、菜、人三方交叉校验</span></div>
+          <p className="mt-1 text-sm text-muted-foreground">钱菜差值率、人均餐费偏离、批次可追溯率，给核查方向不给结论。</p>
+        </Link>
+      </div>
+
       {!report ? (
         <div className="rounded-xl border border-dashed border-border p-12 text-center">
           <p className="text-muted-foreground">还没有数据。</p>

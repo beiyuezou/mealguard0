@@ -9,6 +9,9 @@ import {
   overallLight,
   pct,
   riskScore,
+  reconcileRules,
+  type RuleKey,
+  type RuleResult,
   type Light,
   type MetricKey,
   type MetricResult,
@@ -265,3 +268,34 @@ export function dataNotes(item: CanteenMonth) {
 }
 
 export const describeValue = pct;
+
+// ============ 对账规则 ============
+export const RECON_TABLES: Record<string, string> = {
+  fund_flow: "资金流水", meal_fee: "伙食费收支", diners: "校区用餐人数", swill: "泔水",
+  purchase_filing: "进货报备", cert_tag: "合格证挂标", znm_promise: "浙农码承诺证",
+};
+Object.assign(TABLE_LABELS, RECON_TABLES);
+
+export async function reconCover(): Promise<Record<RuleKey, boolean>> {
+  const { data } = await supabaseAdmin.from("datasets").select("table_type,row_count").eq("status", "done").gt("row_count", 0);
+  const has = new Set((data ?? []).map((d) => d.table_type));
+  return { money: has.has("fund_flow"), spend: has.has("meal_fee") || has.has("diners") || has.has("swill"), batch: has.has("purchase_filing") && (has.has("cert_tag") || has.has("znm_promise")) };
+}
+
+export type ReconItem = { license: string; rules: RuleResult[] };
+
+/** 指定月份每家食堂的三条规则结果（历史取前 12 个月） */
+export async function buildReconcile(month: string, license?: string): Promise<{ cover: Record<RuleKey, boolean>; items: Map<string, RuleResult[]> }> {
+  const t = await getThresholds();
+  const cover = await reconCover();
+  const rows = await loadRows(shiftMonth(month, -12), month, license);
+  const by = new Map<string, MetricRow[]>();
+  for (const r of rows) by.set(r.license, [...(by.get(r.license) ?? []), r]);
+  const items = new Map<string, RuleResult[]>();
+  for (const [lic, list] of by) {
+    const cur = list.find((r) => r.month === month);
+    if (!cur) continue;
+    items.set(lic, reconcileRules(cur, list.filter((r) => r.month < month), t, cover));
+  }
+  return { cover, items };
+}

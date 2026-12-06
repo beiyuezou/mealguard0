@@ -36,6 +36,8 @@ const FIELDS: { key: keyof Thresholds; label: string; hint: string; percent?: bo
   { key: "redPoints", label: "每个红灯分值", hint: "风险分 = 红灯数 × 该值 + 黄灯数 × 黄灯分值" },
   { key: "yellowPoints", label: "每个黄灯分值", hint: "" },
   { key: "cap", label: "风险分上限", hint: "" },
+  { key: "gapRate", label: "钱菜差值率阈值（建议初值，待校准）", hint: "差值率超过该值标「有票无款 / 有款无票」，转人工核", percent: true },
+  { key: "perCapitaQuartile", label: "人均餐费 / 泔水分位（建议初值，待校准）", hint: "跳出该食堂近 12 个月的上下该分位即标记异常", percent: true },
 ];
 
 function SettingsPage() {

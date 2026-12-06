@@ -61,7 +61,7 @@ export const searchCanteens = createServerFn({ method: "GET" })
 export const getProfile = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ license: z.string().max(40), month: z.string().optional() }).parse(d))
   .handler(async ({ data }) => {
-    const { buildMonthReport, attentionFor, parentSummary, dataNotes, dataStatus } = await import("./report.server");
+    const { buildMonthReport, attentionFor, parentSummary, dataNotes, dataStatus, buildReconcile } = await import("./report.server");
     const report = await buildMonthReport(data.month);
     const item = report?.items.find((i) => i.canteen.license === data.license);
     const status = await dataStatus();
@@ -84,6 +84,7 @@ export const getProfile = createServerFn({ method: "GET" })
       alertAvg: item.row.alert_avg_min == null ? null : Number(item.row.alert_avg_min),
       topSupplier: item.row.top_supplier,
       checks: { count: item.row.check_count, failed: item.row.check_failed },
+      recon: (await buildReconcile(report.month, item.canteen.license)).items.get(item.canteen.license) ?? [],
     };
   });
 
@@ -101,6 +102,8 @@ const thresholdsSchema = z.object({
   redPoints: z.number().min(0).max(100),
   yellowPoints: z.number().min(0).max(100),
   cap: z.number().min(1).max(1000),
+  gapRate: z.number().min(0).max(1),
+  perCapitaQuartile: z.number().min(0.05).max(0.5),
 });
 
 export const saveSettings = createServerFn({ method: "POST" })
@@ -115,5 +118,48 @@ export const saveSettings = createServerFn({ method: "POST" })
     if (before.retentionHours !== t.retentionHours) {
       await supabaseAdmin.rpc("recompute_metrics_hours", { p_hours: t.retentionHours });
     }
+    return { ok: true };
+  });
+
+export const getRegulatorBoard = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ month: z.string().optional() }).parse(d))
+  .handler(async ({ data }) => {
+    const { buildMonthReport, buildReconcile, dataStatus, getThresholds } = await import("./report.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const report = await buildMonthReport(data.month);
+    const status = await dataStatus();
+    const t = await getThresholds();
+    if (!report) return { report: null, status, thresholds: t };
+    const { cover, items } = await buildReconcile(report.month);
+    const { data: flags } = await supabaseAdmin.from("review_flags").select("license,reviewed,note").eq("month", report.month);
+    const flagMap = new Map((flags ?? []).map((f) => [f.license, f]));
+    const rows = report.items.map((i) => {
+      const rules = items.get(i.canteen.license) ?? [];
+      const money = rules.find((r) => r.key === "money");
+      const flag = flagMap.get(i.canteen.license);
+      return {
+        license: i.canteen.license, name: i.canteen.name, region: i.canteen.region, sample: i.canteen.is_sample,
+        score: i.score, light: i.light, gapRate: money?.status === "gray" ? null : (money?.value ?? null),
+        rules: rules.map((r) => ({ key: r.key, title: r.title, status: r.status, display: r.display, finding: r.finding, who: r.who, what: r.what })),
+        flagCount: rules.filter((r) => r.status === "flag").length,
+        reviewed: flag?.reviewed ?? false, note: flag?.note ?? null,
+      };
+    });
+    // 排序：未人工核的在前；按差值率降序，再按异常条数、风险分
+    rows.sort((a, b) => Number(a.reviewed) - Number(b.reviewed) || (b.gapRate ?? -1) - (a.gapRate ?? -1) || b.flagCount - a.flagCount || b.score - a.score);
+    const dist = (["money", "spend", "batch"] as const).map((k) => ({ key: k, flagged: rows.filter((r) => r.rules.find((x) => x.key === k)?.status === "flag").length, judged: rows.filter((r) => { const x = r.rules.find((y) => y.key === k); return x && x.status !== "gray"; }).length }));
+    const tr = report.items.reduce((a, i) => ({ f: a.f + Number(i.row.filings ?? 0), m: a.m + Number(i.row.filings_matched ?? 0) }), { f: 0, m: 0 });
+    return {
+      status, thresholds: t, cover,
+      report: { month: report.month, months: report.months, cutoff: report.cutoff, rows, dist, traceRate: tr.f > 0 ? tr.m / tr.f : null },
+    };
+  });
+
+export const setReviewFlag = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ license: z.string().max(40), month: z.string().regex(/^\d{4}-\d{2}-01$/), reviewed: z.boolean(), note: z.string().max(200).optional() }).parse(d))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("review_flags").upsert({ license: data.license, month: data.month, reviewed: data.reviewed, note: data.note ?? null, updated_at: new Date().toISOString() });
+    if (error) throw new Error("保存失败");
     return { ok: true };
   });

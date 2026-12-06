@@ -5,6 +5,7 @@ import { getProfile } from "@/lib/data.functions";
 import { METRICS, fmtMetric, type MetricResult } from "@/lib/scoring";
 import { BrandMark, LightBadge, LightDot, SampleBadge, Sparkline, monthLabel } from "@/components/checkup";
 import { AskBox } from "@/components/ask-box";
+import { ReconBlock } from "@/components/recon";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -112,12 +113,22 @@ function Profile() {
           <section className="space-y-4 px-6 py-8 text-base leading-relaxed sm:px-8">
             <h2 className="flex items-center gap-2 text-lg font-semibold"><LightDot light={p.light} className="size-3" />这个月食堂怎么样？</h2>
             <ul className="space-y-3">{p.parent.map((t) => <li key={t} className="rounded-lg bg-muted/60 px-4 py-3">{t}</li>)}</ul>
+            <details className="rounded-lg border border-border px-4 py-3 text-sm">
+              <summary className="cursor-pointer font-medium">点开看原始记录和算式</summary>
+              <ul className="mt-3 space-y-2 text-muted-foreground">
+                {p.results.map((r) => { const d = METRICS.find((m) => m.key === r.key)!; return <li key={r.key}>{d.label}：{r.light === "gray" ? (r.reason ?? "未见记录") : fmtMetric(d, r.value)} · 来源：{d.table}</li>; })}
+                {p.recon.map((r) => <li key={r.key}>{r.title}：{r.status === "gray" ? r.display : r.display}（{r.formula}）</li>)}
+                <li>用到的记录：{p.notes.used.map((u) => `${u.table} ${u.records} 条`).join("；") || "无"}</li>
+              </ul>
+              <p className="mt-2 text-xs text-muted-foreground">不展示任何个人信息；晨检、健康证只给汇总。</p>
+            </details>
             <p className="text-xs text-muted-foreground">这些信息来自学校上报的历史记录，截止 {p.cutoff}。没看到记录不代表没做。</p>
           </section>
         ) : (
           <div className="space-y-8 px-6 py-6 sm:px-8">
             <MetricBlock title="过程证据" results={p.results.filter((r) => METRICS.find((m) => m.key === r.key)?.group === "process")} extra={`温湿度预警平均持续 ${p.alertAvg == null ? "—" : Math.round(p.alertAvg) + " 分钟"}，未见处置 ${p.alertUnhandled} 次`} />
-            <MetricBlock title="供应与溯源" results={p.results.filter((r) => METRICS.find((m) => m.key === r.key)?.group === "supply")} extra={p.topSupplier ? `第一大供货主体：${p.topSupplier}（只能追溯到供应商，开放数据无批次号）` : undefined} />
+            <MetricBlock title="供应与溯源" results={p.results.filter((r) => METRICS.find((m) => m.key === r.key)?.group === "supply")} extra={p.topSupplier ? `第一大供货主体：${p.topSupplier}` : undefined} />
+            <ReconBlock rules={p.recon} />
 
             <section>
               <h2 className="mb-3 font-semibold">需要关注</h2>

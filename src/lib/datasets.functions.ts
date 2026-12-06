@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export type ImportReport = { rows: number; linked: number; linkRate: number; dateFrom: string | null; dateTo: string | null; fields: { field: string; column: string; nullRate: number }[] };
 
-const tableType = z.enum(["retention", "invoice", "temp_alert", "disinfection", "trace", "menu", "check"]);
+const tableType = z.enum(["retention", "invoice", "temp_alert", "disinfection", "trace", "menu", "check", "fund_flow", "meal_fee", "diners", "swill", "purchase_filing", "cert_tag", "znm_promise"]);
 
 export const listDatasets = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
