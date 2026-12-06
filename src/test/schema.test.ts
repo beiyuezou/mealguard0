@@ -21,3 +21,15 @@ describe("真实数据字段", () => {
     expect(isDeletedStatus("1")).toBe(false);
   });
 });
+
+describe("金华/嘉兴真实文件", () => {
+  it("接受 18 位信用代码作为食堂编号", async () => {
+    const { LICENSE_RE, isBlank, cityFromFileName } = await import("@/lib/schema");
+    expect(LICENSE_RE.test("12330000470028737Y")).toBe(true);
+    expect(LICENSE_RE.test("JY33306210198289")).toBe(true);
+    expect(LICENSE_RE.test("空")).toBe(false);
+    expect(isBlank("空")).toBe(true);
+    expect(cityFromFileName("金华_省回流_监督抽检.csv")).toBe("金华市");
+    expect(parseDateTime("2023-02-15 00:00:00.0")).toBe("2023-02-15T00:00:00+08:00");
+  });
+});

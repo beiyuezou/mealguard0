@@ -39,3 +39,5 @@ use the editor.
 - Import auto-mapping uses `aliases` in `src/lib/schema.ts`, taken from the real field names in the platform's dataset catalogue; region comes from `机构所在行政区划代码` (first 4 digits → city) because platform tables have no canteen name. Why: real CSVs only carry the licence number and division code.
 - A metric whose source table has no records for the canteen's region in the 6-month window is gray "未接入", never red (`coveredMetrics`). Why: 未接入/未见记录 ≠ 未执行.
 - The DB rejects DELETE without WHERE; SQL functions must use `where true`.
+- Canteen IDs accept JY licences or 18-char credit codes (`LICENSE_RE`); "空"/NULL cells are blank (`isBlank`); a missing region falls back to the city chosen on import. Why: Jinhua check data stores credit codes and no division code.
+- The import page decodes the whole CSV with TextDecoder before Papa parses it. Why: FileReader honours a BOM over the given encoding and garbled real files.

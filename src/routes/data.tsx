@@ -6,7 +6,7 @@ import Papa from "papaparse";
 import { toast } from "sonner";
 import { Trash2, Upload } from "lucide-react";
 import { createDataset, deleteDataset, finalizeDataset, insertBatch, listDatasets, type ImportReport } from "@/lib/datasets.functions";
-import { LICENSE_RE, TABLES, inferCheckSource, isDeletedStatus, inferTable, parseDate, type FieldDef, type TableType } from "@/lib/schema";
+import { LICENSE_RE, TABLES, inferCheckSource, isDeletedStatus, inferTable, parseDate, isBlank, cityFromFileName, REGION_CODES, type FieldDef, type TableType } from "@/lib/schema";
 import { SampleBadge } from "@/components/checkup";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -49,8 +49,11 @@ function guess(fd: FieldDef, headers: string[]): string {
 /** 平台导出的 CSV 可能是 GBK 编码：先按 UTF-8 严格解码，失败则用 GB18030 */
 async function detectEncoding(f: File): Promise<string> {
   const buf = await f.slice(0, 256 * 1024).arrayBuffer();
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) return "UTF-8";
   try {
-    new TextDecoder("utf-8", { fatal: true }).decode(buf.slice(0, buf.byteLength - 4));
+    // stream: true 让截断在末尾的半个汉字不报错
+    new TextDecoder("utf-8", { fatal: true }).decode(buf, { stream: true });
     return "UTF-8";
   } catch {
     return "GB18030";
@@ -73,10 +76,12 @@ function DataPage() {
   const table = TABLES.find((t) => t.type === tableType)!;
 
   const [encoding, setEncoding] = useState("UTF-8");
+  const [city, setCity] = useState<string>(NONE);
   const pickFile = async (f: File | null) => {
     setFile(f);
     setProgress(null);
     if (!f) return;
+    setCity(cityFromFileName(f.name) ?? NONE);
     const enc = await detectEncoding(f);
     setEncoding(enc);
     Papa.parse<Record<string, string>>(f, {
@@ -115,21 +120,25 @@ function DataPage() {
       let batch: Record<string, string | null>[] = [];
       const autoSource = inferCheckSource(headers);
       setProgress({ rows: 0, done: false });
+      // 整个文件先按检测到的编码解码，避免分块读取时编码错乱
+      const text = new TextDecoder(encoding === "UTF-8" ? "utf-8" : "gb18030").decode(await file.arrayBuffer()).replace(/^\uFEFF/, "");
       await new Promise<void>((resolve, reject) => {
-        Papa.parse<Record<string, string>>(file, {
+        Papa.parse<Record<string, string>>(text, {
           header: true,
           skipEmptyLines: true,
-          encoding,
           chunkSize: 1024 * 512,
-          chunk: (res, parser) => {
+          chunk: (res: Papa.ParseResult<Record<string, string>>, parser: Papa.Parser) => {
             parser.pause();
             for (const raw of res.data) {
               const row: Record<string, string | null> = {};
               for (const [k, col] of Object.entries(used)) {
-                const v = raw[col]?.trim() ?? "";
+                const r0 = raw[col]?.trim() ?? "";
+                const v = isBlank(r0) ? "" : r0;
                 row[k] = v || null;
                 if (!v) nulls[k] = (nulls[k] ?? 0) + 1;
               }
+              if (!row["region"] && city !== NONE) row["region"] = city;
+              if (row["license"]) row["license"] = row["license"].toUpperCase();
               if (tableType === "check" && !row["source"]) row["source"] = autoSource;
               rows++;
               if (row["license"] && LICENSE_RE.test(row["license"]) && !isDeletedStatus(row["status"])) linked++;
@@ -152,7 +161,7 @@ function DataPage() {
             flush().then(() => { setProgress({ rows, done: false }); if (finished) resolve(); else parser.resume(); }, (e) => { parser.abort(); reject(e); });
           },
           complete: () => resolve(),
-          error: (e) => reject(e),
+          error: (e: Error) => reject(e),
         });
       });
       const report: ImportReport = {
@@ -188,6 +197,16 @@ function DataPage() {
             <Select value={tableType} onValueChange={(v) => changeTable(v as TableType)}>
               <SelectTrigger aria-label="表类型"><SelectValue /></SelectTrigger>
               <SelectContent>{TABLES.map((t) => <SelectItem key={t.type} value={t.type}>{t.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </label>
+          <label className="space-y-1.5 text-sm">
+            <span className="font-medium">这份文件属于哪个城市（没有行政区划代码时使用）</span>
+            <Select value={city} onValueChange={setCity}>
+              <SelectTrigger aria-label="所属城市"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>不指定</SelectItem>
+                {Object.values(REGION_CODES).map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
             </Select>
           </label>
           <label className="space-y-1.5 text-sm">

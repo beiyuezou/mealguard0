@@ -8,7 +8,7 @@ const num = (v: string | null | undefined) => {
   return Number.isFinite(n) ? n : null;
 };
 const handled = (v: string | null) => (v == null ? null : /未|待/.test(v) ? false : /已|完成|处置|处理/.test(v));
-const passed = (v: string | null) => (v == null ? null : /不合格|问题|异常|违规/.test(v) ? false : /合格|正常|通过|无/.test(v) ? true : null);
+const passed = (v: string | null) => (v == null || /不判定|未检验/.test(v) && !/不合格/.test(v) && !/抽检合格/.test(v) ? null : /不合格|问题|异常|违规/.test(v) ? false : /合格|正常|通过|无/.test(v) ? true : null);
 
 function minutesBetween(a: string | null | undefined, b: string | null | undefined): number | null {
   const x = parseDateTime(a), y = parseDateTime(b);

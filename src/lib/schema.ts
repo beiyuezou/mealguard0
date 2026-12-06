@@ -45,7 +45,15 @@ export const TABLES: { type: TableType; label: string; dateField: string; fields
     { key: "result", label: "结果", kind: "text", aliases: ["违规类型", "抽考结果", "抽检结果"] }] },
 ];
 
-export const LICENSE_RE = /^JY\d{10,}$/i;
+/** JY 食品经营许可证，或平台部分表里填的 18 位统一社会信用代码 */
+export const LICENSE_RE = /^(JY\d{10,}|[0-9A-HJ-NPQRTUWXY]{18})$/i;
+/** 平台导出里表示空值的写法 */
+export const isBlank = (v: string | null | undefined) => !v || /^(空|null|NULL|无数据|-)$/.test(v.trim());
+
+/** 按文件名猜城市 */
+export function cityFromFileName(name: string): string | null {
+  return Object.values(REGION_CODES).find((c) => name.includes(c.replace("市", ""))) ?? null;
+}
 
 /** 浙江省各地市行政区划代码前 4 位 */
 export const REGION_CODES: Record<string, string> = {
@@ -53,8 +61,8 @@ export const REGION_CODES: Record<string, string> = {
   "3307": "金华市", "3308": "衢州市", "3309": "舟山市", "3310": "台州市", "3311": "丽水市",
 };
 export function regionFrom(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const v = raw.trim();
+  if (isBlank(raw)) return null;
+  const v = raw!.trim();
   if (/^33\d{2}/.test(v)) return REGION_CODES[v.slice(0, 4)] ?? null;
   return v || null;
 }
