@@ -31,10 +31,10 @@ export async function insertRows(datasetId: string, type: TableType, rows: Raw[]
   }
   // 农侧表：许可证号可缺
   if (type === "cert_tag" || type === "znm_promise") {
-    const ok = mapped.filter((r) => !isDeletedStatus(r["status"])).map((r) => ({ ...r, license: r["license"] && LICENSE_RE.test(r["license"]) ? r["license"] : null }));
+    const ok = mapped.filter((r) => !isDeletedStatus(r["status"])).map((r): Raw => ({ ...r, license: r["license"] && LICENSE_RE.test(r["license"]) ? r["license"] : null }));
     const { error } = type === "cert_tag"
-      ? await supabaseAdmin.from("rec_cert_tag").insert(ok.map((r) => ({ dataset_id: datasetId, license: r.license, cert_no: txt(r["cert_no"]), batch_no: txt(r["batch_no"]), subject: txt(r["subject"]), category: txt(r["category"]), issue_date: parseDate(r["issue_date"]) })))
-      : await supabaseAdmin.from("rec_znm_promise").insert(ok.map((r) => ({ dataset_id: datasetId, license: r.license, subject: txt(r["subject"]), category: txt(r["category"]), valid_from: parseDate(r["valid_from"]), valid_to: parseDate(r["valid_to"]), batch_no: txt(r["batch_no"]) })));
+      ? await supabaseAdmin.from("rec_cert_tag").insert(ok.map((r) => ({ dataset_id: datasetId, license: r["license"] ?? null, cert_no: txt(r["cert_no"]), batch_no: txt(r["batch_no"]), subject: txt(r["subject"]), category: txt(r["category"]), issue_date: parseDate(r["issue_date"]) })))
+      : await supabaseAdmin.from("rec_znm_promise").insert(ok.map((r) => ({ dataset_id: datasetId, license: r["license"] ?? null, subject: txt(r["subject"]), category: txt(r["category"]), valid_from: parseDate(r["valid_from"]), valid_to: parseDate(r["valid_to"]), batch_no: txt(r["batch_no"]) })));
     if (error) throw new Error("写入记录失败");
     return { inserted: ok.length, skipped: rows.length - ok.length };
   }
@@ -89,9 +89,6 @@ export async function insertRows(datasetId: string, type: TableType, rows: Raw[]
       break;
     case "purchase_filing":
       ({ error } = await supabaseAdmin.from("rec_purchase_filing").insert(valid.map((r) => ({ ...base(r), arrive_date: parseDate(r["arrive_date"]), supplier: txt(r["supplier"]), category: txt(r["category"]), quantity: txt(r["quantity"]), filing_no: txt(r["filing_no"]), batch_no: txt(r["batch_no"]) }))));
-      break;
-    case "cert_tag":
-    case "znm_promise":
       break;
   }
   if (error) throw new Error("写入记录失败");

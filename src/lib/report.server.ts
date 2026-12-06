@@ -50,10 +50,9 @@ async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ da
 }
 
 export async function listMonths(): Promise<string[]> {
-  const rows = await fetchAll<{ month: string }>((a, b) =>
-    supabaseAdmin.from("monthly_metrics").select("month").order("month").range(a, b),
-  );
-  return [...new Set(rows.map((r) => r.month))];
+  const { data, error } = await supabaseAdmin.rpc("list_months");
+  if (error) throw new Error("读取月份失败");
+  return ((data ?? []) as unknown as (string | { list_months: string })[]).map((r) => (typeof r === "string" ? r : r.list_months));
 }
 
 export async function getCanteens(): Promise<Map<string, Canteen>> {

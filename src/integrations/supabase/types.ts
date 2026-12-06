@@ -844,6 +844,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      list_months: { Args: Record<PropertyKey, never>; Returns: string[] }
       recompute_metrics: {
         Args: Record<PropertyKey, never>
         Returns: undefined

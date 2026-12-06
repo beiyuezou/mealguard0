@@ -41,3 +41,5 @@ use the editor.
 - The DB rejects DELETE without WHERE; SQL functions must use `where true`.
 - Canteen IDs accept JY licences or 18-char credit codes (`LICENSE_RE`); "空"/NULL cells are blank (`isBlank`); a missing region falls back to the city chosen on import. Why: Jinhua check data stores credit codes and no division code.
 - The import page decodes the whole CSV with TextDecoder before Papa parses it. Why: FileReader honours a BOM over the given encoding and garbled real files.
+- Reconciliation rules (money/spend/batch) are pure functions in `scoring.ts` (`reconcileRules`); `recompute_reconcile()` (called by `recompute_metrics_hours`) fills the reconcile columns of `monthly_metrics`; a rule is gray when its source dataset type is absent (`reconCover`). Why: frame first, light up when restricted data arrives.
+- Farm-side tables (`rec_cert_tag`, `rec_znm_promise`) have nullable licence; fund flows without a licence are linked via bill number → `rec_invoice.order_no`.

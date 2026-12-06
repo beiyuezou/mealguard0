@@ -29,6 +29,13 @@
       "when": 1796570385377,
       "tag": "0003_reconcile_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796571136492,
+      "tag": "0004_list_months_fn",
+      "breakpoints": true
     }
   ]
 }

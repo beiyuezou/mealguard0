@@ -38,6 +38,9 @@ const TOOL_LABEL: Record<string, { label: string; icon: typeof Search }> = {
   rank: { label: "生成排行", icon: BarChart3 },
   compare: { label: "对比两家食堂", icon: GitCompare },
   trend: { label: "查看趋势", icon: TrendingUp },
+  reconcile: { label: "核对三条对账规则", icon: GitCompare },
+  trace_chain: { label: "对账排行", icon: BarChart3 },
+  parent_view: { label: "生成家长版小结", icon: FileText },
 };
 
 function ThreadPage() {
