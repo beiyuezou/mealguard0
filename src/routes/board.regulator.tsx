@@ -68,19 +68,19 @@ function RegulatorBoard() {
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         {r.dist.map((d) => (
-          <div key={d.key} className="rounded-xl border border-border bg-card p-4 shadow-soft">
+          <div key={d.key} className="rounded-xl border border-border bg-card p-4">
             <div className="text-xs text-muted-foreground">{RULE_NAME[d.key]}</div>
             {data.cover[d.key] ? <div className="num mt-1 text-2xl font-semibold">{d.flagged}<span className="text-sm font-normal text-muted-foreground"> / {d.judged} 家</span></div> : <div className="mt-1 text-lg text-muted-foreground">未接入</div>}
           </div>
         ))}
-        <div className="rounded-xl border border-border bg-card p-4 shadow-soft">
+        <div className="rounded-xl border border-border bg-card p-4">
           <div className="text-xs text-muted-foreground">批次可追溯率</div>
           <div className="num mt-1 text-2xl font-semibold">{data.cover.batch ? pct(r.traceRate) : "未接入"}</div>
         </div>
       </div>
       <p className="mt-3 text-xs text-muted-foreground">阈值公开可复算：差值率 &gt; {pct(t.gapRate)}；人均餐费 / 泔水跳出该食堂近 12 个月 {Math.round(t.perCapitaQuartile * 100)}%–{Math.round((1 - t.perCapitaQuartile) * 100)}% 分位。均为建议初值，待按各地实际分布校准（可在设置页调整）。</p>
 
-      <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
+      <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full text-sm">
           <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
             <tr><th className="px-4 py-2 font-medium">食堂</th><th className="px-3 py-2 text-right font-medium">差值率</th><th className="px-3 py-2 font-medium">三条规则</th><th className="px-3 py-2 font-medium">谁该核、核什么</th><th className="px-4 py-2 font-medium">人工修正</th></tr>

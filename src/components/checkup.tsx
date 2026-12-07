@@ -1,3 +1,4 @@
+import type React from "react";
 import type { Light } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +27,7 @@ export function LightDot({ light, className }: { light: Light; className?: strin
 export function LightBadge({ light, className }: { light: Light; className?: string }) {
   const l = LIGHT[light];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium text-foreground", l.soft, className)}>
+    <span className={cn("inline-flex h-6 min-w-[4.5rem] items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium text-foreground", l.soft, className)}>
       <LightDot light={light} />
       {l.label}
     </span>
@@ -52,7 +53,11 @@ export function Sparkline({ values, className }: { values: (number | null)[]; cl
 }
 
 export function SampleBadge() {
-  return <span className="inline-flex items-center rounded-md border border-dashed border-primary/50 bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">示例数据</span>;
+  return <span className="chip bg-accent font-medium text-accent-foreground">示例数据</span>;
 }
 
 export const monthLabel = (m: string) => `${m.slice(0, 4)} 年 ${Number(m.slice(5, 7))} 月`;
+
+export function IssueTag({ children }: { children: React.ReactNode }) {
+  return <span className="inline-flex items-center whitespace-nowrap rounded-md bg-surface px-2 py-0.5 text-xs text-foreground/80">{children}</span>;
+}

@@ -1,9 +1,9 @@
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { getOverview } from "@/lib/data.functions";
 import { pct } from "@/lib/scoring";
-import { LightBadge, SampleBadge, monthLabel } from "@/components/checkup";
+import { IssueTag, LightBadge, SampleBadge, monthLabel } from "@/components/checkup";
 import { AskBox } from "@/components/ask-box";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -50,17 +50,17 @@ function Overview() {
   const { data } = useSuspenseQuery(overviewQuery(s.month, s.region, s.page));
   const { status, report } = data;
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8">
-      <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <main className="mx-auto max-w-7xl px-4 py-6 sm:py-10">
+      <section className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <div className="mb-2 flex items-center gap-2">{status.hasSample && <SampleBadge />}<span className="text-xs text-muted-foreground">数据为历史记录，不是实时监控{report ? `，截止 ${report.cutoff}` : ""}</span></div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">本月食堂体检总览</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <div className="mb-3 flex flex-wrap items-center gap-2">{status.hasSample && <SampleBadge />}<span className="chip">数据为历史记录，不是实时监控{report ? `，截止 ${report.cutoff}` : ""}</span></div>
+          <h1 className="page-title">本月食堂体检总览</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             已接入 <b className="num text-foreground">{status.tableCount}</b> 张表，覆盖 {status.firstMonth ? `${monthLabel(status.firstMonth)} – ${monthLabel(status.lastMonth ?? status.firstMonth)}` : "暂无月份"}，共 <b className="num text-foreground">{status.canteenCount}</b> 家食堂。
           </p>
         </div>
         {report && (
-          <div className="flex gap-2">
+          <div className="flex shrink-0 gap-2">
             <Select value={report.month} onValueChange={(v) => navigate({ search: (p) => ({ ...p, month: v, page: 1 }) })}>
               <SelectTrigger className="w-36" aria-label="月份"><SelectValue /></SelectTrigger>
               <SelectContent>{report.months.map((m) => <SelectItem key={m} value={m}>{monthLabel(m)}</SelectItem>)}</SelectContent>
@@ -76,14 +76,14 @@ function Overview() {
         )}
       </section>
 
-      <div className="mb-6 grid gap-3 md:grid-cols-2">
-        <Link to="/board/parent" className="rounded-xl border border-border bg-card p-4 shadow-soft hover:border-primary/50">
-          <div className="font-semibold">家长看板 <span className="ml-1 text-xs font-normal text-primary">看得懂、用得上</span></div>
-          <p className="mt-1 text-sm text-muted-foreground">吃了什么、留样多久、碗筷哪天消毒，每条都能看算式。</p>
+      <div className="mb-8 grid gap-3 md:grid-cols-2">
+        <Link to="/board/parent" className="group flex items-center gap-4 rounded-xl bg-surface p-5 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"><div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 font-semibold">家长看板 <span className="text-xs font-normal text-primary">看得懂、用得上</span></div>
+          <p className="mt-1 text-sm text-muted-foreground">吃了什么、留样多久、碗筷哪天消毒，每条都能看算式。</p></div><ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
         </Link>
-        <Link to="/board/regulator" className="rounded-xl border border-border bg-card p-4 shadow-soft hover:border-primary/50">
-          <div className="font-semibold">监管看板 <span className="ml-1 text-xs font-normal text-primary">钱、菜、人三方交叉校验</span></div>
-          <p className="mt-1 text-sm text-muted-foreground">钱菜差值率、人均餐费偏离、批次可追溯率，给核查方向不给结论。</p>
+        <Link to="/board/regulator" className="group flex items-center gap-4 rounded-xl bg-surface p-5 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"><div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 font-semibold">监管看板 <span className="text-xs font-normal text-primary">钱、菜、人三方交叉校验</span></div>
+          <p className="mt-1 text-sm text-muted-foreground">钱菜差值率、人均餐费偏离、批次可追溯率，给核查方向不给结论。</p></div><ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
         </Link>
       </div>
 
@@ -93,36 +93,36 @@ function Overview() {
           <Button asChild className="mt-4"><Link to="/data">去上传数据</Link></Button>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
           <div className="min-w-0 space-y-6">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <Stat label="本月风险食堂（红灯）" value={`${report.cards.redCount}`} sub={`共 ${report.cards.total} 家`} tone="red" />
               <Stat label="留样时长达标率" value={pct(report.cards.retentionOk)} sub="销样 − 留样 ≥ 设定小时" />
               <Stat label="索票索证覆盖率" value={pct(report.cards.invoiceCoverage)} sub="有进货记录的开餐日占比" />
               <Stat label="温湿度预警次数" value={`${report.cards.alerts}`} sub={`其中未见处置 ${report.cards.unhandled} 次`} {...(report.cards.unhandled > 0 ? { tone: "yellow" as const } : {})} />
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-border bg-card shadow-soft">
-              <div className="flex items-center justify-between border-b border-border px-5 py-3">
-                <h2 className="font-semibold">风险排行 · {monthLabel(report.month)}</h2>
+            <div className="overflow-hidden rounded-xl border border-border bg-card">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pt-4 pb-3">
+                <h2 className="section-title">风险排行 · {monthLabel(report.month)}</h2>
                 <span className="text-xs text-muted-foreground">风险是线索，不是处罚结论</span>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-                    <tr><th className="px-5 py-2 font-medium">食堂</th><th className="px-3 py-2 font-medium">地区</th><th className="px-3 py-2 text-right font-medium">风险分</th><th className="px-3 py-2 font-medium">灯</th><th className="px-5 py-2 font-medium">主要问题</th></tr>
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead className="bg-surface text-left text-xs text-foreground/70">
+                    <tr><th className="px-5 py-2.5 font-medium">食堂</th><th className="px-4 py-2.5 font-medium whitespace-nowrap">地区</th><th className="px-4 py-2.5 text-right font-medium whitespace-nowrap">风险分</th><th className="px-4 py-2.5 font-medium">灯</th><th className="px-5 py-2.5 font-medium whitespace-nowrap">主要问题</th></tr>
                   </thead>
                   <tbody>
                     {report.rows.map((r) => (
-                      <tr key={r.license} className="border-t border-border hover:bg-muted/40">
-                        <td className="px-5 py-3">
-                          <Link to="/canteen/$license" params={{ license: r.license }} search={{ month: report.month }} className="font-medium hover:text-primary hover:underline">{r.name}</Link>
-                          <div className="num text-xs text-muted-foreground">{r.license}</div>
+                      <tr key={r.license} className="border-t border-border transition-colors hover:bg-surface/70">
+                        <td className="px-5 py-3.5">
+                          <Link to="/canteen/$license" params={{ license: r.license }} search={{ month: report.month }} className="font-semibold text-foreground hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring">{r.name}</Link>
+                          <div className="num mt-0.5 text-[11px] text-muted-foreground/80">{r.license}</div>
                         </td>
-                        <td className="px-3 py-3 text-muted-foreground">{r.region}</td>
-                        <td className="num px-3 py-3 text-right text-base font-semibold">{r.score}</td>
-                        <td className="px-3 py-3"><LightBadge light={r.light} /></td>
-                        <td className="px-5 py-3 text-muted-foreground">{r.issues.length ? r.issues.join("、") : "—"}</td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-muted-foreground">{r.region}</td>
+                        <td className="num px-4 py-3.5 text-right text-lg font-semibold">{r.score}</td>
+                        <td className="px-4 py-3.5"><LightBadge light={r.light} /></td>
+                        <td className="px-5 py-3.5">{r.issues.length ? <div className="flex flex-wrap gap-1.5">{r.issues.map((i) => <IssueTag key={i}>{i}</IssueTag>)}</div> : <span className="text-muted-foreground">—</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -135,7 +135,7 @@ function Overview() {
               </div>
             </div>
           </div>
-          <aside className="lg:sticky lg:top-20 lg:self-start">
+          <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
             <AskBox suggestions={["金华留样时长不达标最多的 10 家食堂", "本月风险分最高的 5 家食堂", "现在接入了哪些数据？"]} />
           </aside>
         </div>
@@ -146,13 +146,14 @@ function Overview() {
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: "red" | "yellow" }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-soft">
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+    <div className={tone === "red" ? "relative overflow-hidden rounded-xl bg-status-red-soft p-4 pl-5 sm:p-5 sm:pl-6" : "rounded-xl bg-surface p-4 sm:p-5"}>
+      {tone === "red" && <span className="absolute inset-y-0 left-0 w-1 bg-status-red" aria-hidden="true" />}
+      <div className="flex items-center gap-1.5 text-xs font-medium text-foreground/70">
         {tone && <span className={tone === "red" ? "size-2 rounded-full bg-status-red" : "size-2 rounded-full bg-status-yellow"} />}
         {label}
       </div>
-      <div className="num mt-2 text-3xl font-semibold tracking-tight">{value}</div>
-      <div className="mt-1 text-xs text-muted-foreground">{sub}</div>
+      <div className="num mt-2 text-[28px] leading-none font-semibold tracking-tight sm:text-[32px]">{value}</div>
+      <div className="mt-2 text-xs text-muted-foreground">{sub}</div>
     </div>
   );
 }

@@ -23,8 +23,8 @@ export function AskBox({ suggestions, context }: { suggestions: string[]; contex
   });
   const ask = (q: string) => q.trim() && !m.isPending && m.mutate(context ? `${context}${q.trim()}` : q.trim());
   return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-soft">
-      <div className="mb-3 flex items-center gap-2">
+    <div className="rounded-xl bg-surface p-5">
+      <div className="mb-4 flex items-center gap-2.5">
         <BrandMark className="size-6" />
         <div>
           <div className="text-sm font-semibold">问问体检官</div>
@@ -48,16 +48,17 @@ export function AskBox({ suggestions, context }: { suggestions: string[]; contex
             }
           }}
           placeholder="例如：金华留样时长不达标最多的 10 家食堂"
-          className="min-h-20 resize-none pr-12"
+          className="min-h-24 resize-none border-border bg-card pr-12 shadow-none focus-visible:border-primary/60"
           aria-label="向 AI 提问"
         />
-        <Button type="submit" size="icon-sm" className="absolute right-2 bottom-2" disabled={m.isPending} aria-label="发送">
+        <Button type="submit" size="icon-sm" className="absolute right-2.5 bottom-2.5 rounded-full" disabled={m.isPending} aria-label="发送">
           <ArrowUp className="size-4" />
         </Button>
       </form>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 text-xs text-muted-foreground">试试这样问</div>
+      <div className="mt-2 flex flex-col gap-1.5">
         {suggestions.map((s) => (
-          <button key={s} type="button" onClick={() => ask(s)} className="rounded-full border border-border bg-secondary px-3 py-1 text-left text-xs text-secondary-foreground hover:border-primary/40 hover:bg-accent">
+          <button key={s} type="button" onClick={() => ask(s)} className="rounded-lg bg-card px-3 py-2 text-left text-sm text-foreground/85 transition-colors hover:bg-accent hover:text-primary focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
             {s}
           </button>
         ))}

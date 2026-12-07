@@ -201,7 +201,7 @@ function DataPage() {
         <p className="mt-4 rounded-lg border border-status-yellow/40 bg-status-yellow/10 px-4 py-3 text-sm">导入和删除数据需要审阅员账号。<Link to="/auth" className="font-medium text-primary underline">登录</Link></p>
       )}
 
-      <section className="mt-6 rounded-xl border border-border bg-card p-5 shadow-soft">
+      <section className="mt-6 rounded-xl border border-border bg-card p-5">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="space-y-1.5 text-sm">
             <span className="font-medium">这份文件属于哪张表</span>
@@ -278,7 +278,7 @@ function DataPage() {
           {datasets.map((d) => {
             const r = d.report;
             return (
-              <div key={d.id} className="rounded-xl border border-border bg-card p-4 shadow-soft">
+              <div key={d.id} className="rounded-xl border border-border bg-card p-4">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 font-medium">{TABLES.find((t) => t.type === d.table_type)?.label ?? d.table_type}{d.is_sample && <SampleBadge />}{d.status !== "done" && <span className="text-xs text-status-yellow">未完成</span>}{d.status === "done" && <span className={`text-xs ${d.review_status === "approved" ? "text-status-green" : d.review_status === "rejected" ? "text-destructive" : "text-status-yellow"}`}>{d.review_status === "approved" ? "已审阅" : d.review_status === "rejected" ? "已驳回" : "待审阅"}</span>}</div>
