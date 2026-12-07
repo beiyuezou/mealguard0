@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { getRegulatorBoard, setReviewFlag } from "@/lib/data.functions";
+import { getRegulatorBoard, getReviewFlags, setReviewFlag } from "@/lib/data.functions";
 import { pct } from "@/lib/scoring";
+import { useRoles } from "@/hooks/use-roles";
 import { SampleBadge, monthLabel } from "@/components/checkup";
 import { RuleBadge } from "@/components/recon";
 import { Button } from "@/components/ui/button";
@@ -43,8 +44,13 @@ function RegulatorBoard() {
     onSuccess: () => { toast.success("已保存人工复核结论"); void qc.invalidateQueries({ queryKey: ["regulator"] }); },
     onError: (e) => toast.error(e instanceof Error && e.message.includes("审阅员") ? e.message : "保存失败：请先用审阅员账号登录"),
   });
-  const r = data.report;
-  if (!r) return <main className="p-10 text-center text-muted-foreground">还没有数据。</main>;
+  const { roles } = useRoles();
+  const flagsFn = useServerFn(getReviewFlags);
+  const reportMonth = data.report?.month ?? "";
+  const flagsQ = useQuery({ queryKey: ["regulator", "flags", reportMonth], queryFn: () => flagsFn({ data: { month: reportMonth } }), enabled: !!roles?.reviewer && !!reportMonth });
+  const flagMap = new Map((flagsQ.data ?? []).map((f) => [f.license, f]));
+  const r = data.report ? { ...data.report, rows: data.report.rows.map((row) => { const f = flagMap.get(row.license); return f ? { ...row, note: f.note, conclusion: f.conclusion, reviewer: f.reviewer } : row; }) } : null;
+  if (!r || !data.report) return <main className="p-10 text-center text-muted-foreground">还没有数据。</main>;
   const t = data.thresholds;
   return (
     <main className="mx-auto max-w-7xl px-4 py-8">

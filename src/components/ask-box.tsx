@@ -7,14 +7,19 @@ import { createThread } from "@/lib/chat.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { BrandMark } from "./checkup";
+import { supabase } from "@/integrations/supabase/client";
 
 export function AskBox({ suggestions, context }: { suggestions: string[]; context?: string }) {
   const navigate = useNavigate();
   const create = useServerFn(createThread);
   const [text, setText] = useState("");
   const m = useMutation({
-    mutationFn: async (q: string) => ({ ...(await create()), q }),
-    onSuccess: ({ id, q }) => navigate({ to: "/chat/$threadId", params: { threadId: id }, search: { q } }),
+    mutationFn: async (q: string) => {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return { id: null, q };
+      return { ...(await create()), q };
+    },
+    onSuccess: ({ id, q }) => (id ? navigate({ to: "/chat/$threadId", params: { threadId: id }, search: { q } }) : navigate({ to: "/auth" })),
   });
   const ask = (q: string) => q.trim() && !m.isPending && m.mutate(context ? `${context}${q.trim()}` : q.trim());
   return (

@@ -1,14 +1,20 @@
-import { createFileRoute, Link, Outlet, useNavigate, useParams } from "@tanstack/react-router";
+import { createFileRoute, redirect, Link, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Plus, Trash2 } from "lucide-react";
 import { createThread, deleteThread, listThreads } from "@/lib/chat.functions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
 
 export const threadsQuery = queryOptions({ queryKey: ["threads"], queryFn: () => listThreads() });
 
 export const Route = createFileRoute("/chat")({
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw redirect({ to: "/auth" });
+  },
   loader: ({ context }) => context.queryClient.ensureQueryData(threadsQuery),
   head: () => ({
     meta: [

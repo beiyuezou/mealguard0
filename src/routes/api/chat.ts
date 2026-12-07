@@ -7,6 +7,9 @@ export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const { userIdFromRequest } = await import("@/lib/auth.server");
+        const userId = await userIdFromRequest(request);
+        if (!userId) return new Response("unauthorized", { status: 401 });
         const parsed = body.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return new Response("bad request", { status: 400 });
         const { threadId, message } = parsed.data;
@@ -14,7 +17,7 @@ export const Route = createFileRoute("/api/chat")({
         const { streamResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
         const { SYSTEM_PROMPT, TOOLS, runTool, redact } = await import("@/lib/agent.server");
 
-        const { data: thread } = await supabaseAdmin.from("chat_threads").select("id,title").eq("id", threadId).maybeSingle();
+        const { data: thread } = await supabaseAdmin.from("chat_threads").select("id,title").eq("id", threadId).eq("owner_id", userId).maybeSingle();
         if (!thread) return new Response("not found", { status: 404 });
         const { data: history } = await supabaseAdmin.from("chat_messages").select("role,content").eq("thread_id", threadId).order("created_at");
         const ins = await supabaseAdmin.from("chat_messages").insert({ thread_id: threadId, role: "user", content: message });

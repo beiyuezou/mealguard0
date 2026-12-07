@@ -9,6 +9,7 @@ import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea 
 import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { BrandMark } from "@/components/checkup";
+import { supabase } from "@/integrations/supabase/client";
 
 const threadQuery = (id: string) =>
   queryOptions({
@@ -21,6 +22,7 @@ const threadQuery = (id: string) =>
   });
 
 export const Route = createFileRoute("/chat/$threadId")({
+  ssr: false,
   validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
   loader: ({ context, params }) => {
     if (!/^[0-9a-f-]{36}$/i.test(params.threadId)) throw notFound();
@@ -66,7 +68,9 @@ function ChatWindow({ threadId }: { threadId: string }) {
     setStatus("submitted");
     const patch = (f: (m: ChatMsg) => ChatMsg) => setMessages((all) => all.map((m) => (m.id === aId ? f(m) : m)));
     try {
-      const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId, message }) });
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify({ threadId, message }) });
       if (!res.ok || !res.body) throw new Error("请求失败");
       const reader = res.body.getReader();
       const dec = new TextDecoder();

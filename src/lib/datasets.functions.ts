@@ -14,8 +14,9 @@ const tableType = z.enum(["retention", "invoice", "temp_alert", "disinfection", 
 
 export const listDatasets = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.from("datasets").select("*").order("created_at", { ascending: false }).limit(100);
-  return (data ?? []).map((d) => ({ ...d, mapping: d.mapping as Record<string, string>, report: d.report as unknown as ImportReport | null }));
+  const { data } = await supabaseAdmin.from("datasets").select("id,table_type,file_name,is_sample,status,row_count,created_at,source_platform,source_name,downloaded_on,review_status,report").order("created_at", { ascending: false }).limit(100);
+  // 公开列表不含字段映射和审阅人账号
+  return (data ?? []).map((d) => ({ ...d, report: d.report as unknown as ImportReport | null }));
 });
 
 export const createDataset = createServerFn({ method: "POST" })
