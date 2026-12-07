@@ -86,7 +86,7 @@ function Profile() {
         </div>
       </div>
 
-      <article className="print-card overflow-hidden rounded-2xl border border-border bg-card">
+      <article className="print-card overflow-hidden rounded-2xl bg-card shadow-card">
         <header className="border-b border-border bg-secondary/60 px-6 py-6 sm:px-8">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <BrandMark className="size-5" />食堂体检官 · 月度体检报告 {p.sample && <SampleBadge />}

@@ -56,7 +56,7 @@ function LegalPage() {
         <h2 className="text-base font-semibold">五、人工审阅与留痕</h2>
         <p>新导入数据经审阅员核对通过后才参与计算；风险线索由审阅员复核并给出结论；导入、删除、阈值修改、审阅结论均记录操作日志。</p>
       </section>
-      <section id="correction" className="space-y-3 rounded-xl border border-border bg-card p-5">
+      <section id="correction" className="space-y-3 rounded-xl bg-card shadow-card p-5">
         <h2 className="text-base font-semibold">数据纠错与申诉</h2>
         <p className="text-muted-foreground">学校、食堂或家长发现数据有误，可在这里提交，审阅员核实后处理。请勿填写他人的个人信息。</p>
         <Input placeholder="食堂许可证编号（可不填）" value={license} onChange={(e) => setLicense(e.target.value)} />

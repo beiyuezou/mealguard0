@@ -77,11 +77,11 @@ function Overview() {
       </section>
 
       <div className="mb-8 grid gap-3 md:grid-cols-2">
-        <Link to="/board/parent" className="group flex items-center gap-4 rounded-xl bg-surface p-5 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"><div className="min-w-0 flex-1">
+        <Link to="/board/parent" className="lift group flex items-center gap-4 rounded-2xl bg-card p-5 shadow-card sm:p-6 focus-visible:outline-2 focus-visible:outline-ring"><div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 font-semibold">家长看板 <span className="text-xs font-normal text-primary">看得懂、用得上</span></div>
           <p className="mt-1 text-sm text-muted-foreground">吃了什么、留样多久、碗筷哪天消毒，每条都能看算式。</p></div><ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
         </Link>
-        <Link to="/board/regulator" className="group flex items-center gap-4 rounded-xl bg-surface p-5 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"><div className="min-w-0 flex-1">
+        <Link to="/board/regulator" className="lift group flex items-center gap-4 rounded-2xl bg-card p-5 shadow-card sm:p-6 focus-visible:outline-2 focus-visible:outline-ring"><div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2 font-semibold">监管看板 <span className="text-xs font-normal text-primary">钱、菜、人三方交叉校验</span></div>
           <p className="mt-1 text-sm text-muted-foreground">钱菜差值率、人均餐费偏离、批次可追溯率，给核查方向不给结论。</p></div><ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
         </Link>
@@ -102,7 +102,7 @@ function Overview() {
               <Stat label="温湿度预警次数" value={`${report.cards.alerts}`} sub={`其中未见处置 ${report.cards.unhandled} 次`} {...(report.cards.unhandled > 0 ? { tone: "yellow" as const } : {})} />
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="overflow-hidden rounded-xl bg-card shadow-card">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pt-4 pb-3">
                 <h2 className="section-title">风险排行 · {monthLabel(report.month)}</h2>
                 <span className="text-xs text-muted-foreground">风险是线索，不是处罚结论</span>
@@ -146,7 +146,7 @@ function Overview() {
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: "red" | "yellow" }) {
   return (
-    <div className={tone === "red" ? "relative overflow-hidden rounded-xl bg-status-red-soft p-4 pl-5 sm:p-5 sm:pl-6" : "rounded-xl bg-surface p-4 sm:p-5"}>
+    <div className={tone === "red" ? "relative overflow-hidden rounded-xl bg-status-red-soft shadow-card p-4 pl-5 sm:p-5 sm:pl-6" : "rounded-xl bg-card shadow-card p-4 sm:p-5"}>
       {tone === "red" && <span className="absolute inset-y-0 left-0 w-1 bg-status-red" aria-hidden="true" />}
       <div className="flex items-center gap-1.5 text-xs font-medium text-foreground/70">
         {tone && <span className={tone === "red" ? "size-2 rounded-full bg-status-red" : "size-2 rounded-full bg-status-yellow"} />}

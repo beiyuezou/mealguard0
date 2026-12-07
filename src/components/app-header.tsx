@@ -27,7 +27,7 @@ export function AppHeader() {
     void navigate({ to: "/auth", replace: true });
   };
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
+    <header className="no-print sticky top-0 z-30 border-b border-border bg-linear-to-b from-sage/80 to-background/90 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:gap-6">
         <Link to="/" className="flex shrink-0 items-center gap-2">
           <BrandMark className="size-6" />

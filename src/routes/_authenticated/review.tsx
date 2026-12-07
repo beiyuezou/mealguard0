@@ -53,7 +53,7 @@ function ReviewPage() {
 
       <section>
         <h2 className="font-semibold">数据集审阅（待审 {pending.length}）</h2>
-        <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-card">
+        <div className="mt-3 overflow-x-auto rounded-xl bg-card shadow-card">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left text-xs text-muted-foreground"><tr><th className="px-4 py-2">数据集</th><th className="px-3 py-2">来源</th><th className="px-3 py-2 text-right">行数</th><th className="px-3 py-2 text-right">关联率</th><th className="px-3 py-2">时间范围</th><th className="px-4 py-2">审阅</th></tr></thead>
             <tbody>
@@ -87,7 +87,7 @@ function ReviewPage() {
         <div className="mt-3 space-y-3">
           {d.corrections.length === 0 && <p className="text-sm text-muted-foreground">暂无申诉</p>}
           {d.corrections.map((c) => (
-            <div key={c.id} className="rounded-xl border border-border bg-card p-4 text-sm">
+            <div key={c.id} className="rounded-xl bg-card shadow-card p-4 text-sm">
               <div className="text-xs text-muted-foreground">{new Date(c.created_at).toLocaleString("zh-CN")} · {c.license ?? "未指定食堂"}{c.month ? ` · ${c.month.slice(0, 7)}` : ""}{c.contact ? ` · 联系方式 ${c.contact}` : ""}</div>
               <p className="mt-1 whitespace-pre-wrap">{c.content}</p>
               {c.status === "pending" ? (
@@ -116,7 +116,7 @@ function ReviewPage() {
 
       <section>
         <h2 className="font-semibold">操作日志（最近 50 条）</h2>
-        <ul className="mt-3 divide-y divide-border rounded-xl border border-border bg-card text-sm">
+        <ul className="mt-3 divide-y divide-border rounded-xl bg-card shadow-card text-sm">
           {d.logs.length === 0 && <li className="px-4 py-3 text-muted-foreground">暂无记录</li>}
           {d.logs.map((l, i) => (
             <li key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 py-2"><span className="min-w-0 truncate">{l.action}{l.target ? ` · ${l.target}` : ""}</span><span className="text-xs text-muted-foreground">{l.actor} · {new Date(l.at).toLocaleString("zh-CN")}</span></li>

@@ -54,7 +54,7 @@ function SettingsPage() {
     <main className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-semibold tracking-tight">体检口径设置</h1>
       <p className="mt-2 text-sm text-muted-foreground">调整后，总览、档案与 AI 回答都会按新口径计算。</p>
-      <form className="mt-6 space-y-4 rounded-xl border border-border bg-card p-5" onSubmit={(e) => { e.preventDefault(); m.mutate(form); }}>
+      <form className="mt-6 space-y-4 rounded-xl bg-card shadow-card p-5" onSubmit={(e) => { e.preventDefault(); m.mutate(form); }}>
         {FIELDS.map((f) => (
           <label key={f.key} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_160px] sm:items-center">
             <span className="min-w-0"><span className="block text-sm font-medium">{f.label}</span>{f.hint && <span className="block text-xs text-muted-foreground">{f.hint}</span>}</span>

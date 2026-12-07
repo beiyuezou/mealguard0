@@ -32,7 +32,7 @@ function CanteenSearch() {
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="例如：JY1330… 或 西湖实验小学" className="h-11 pl-9" aria-label="许可证编号或食堂名称" />
       </div>
-      <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+      <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
         {(data ?? []).map((c) => (
           <li key={c.license}>
             <Link to="/canteen/$license" params={{ license: c.license }}  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 hover:bg-muted/50">

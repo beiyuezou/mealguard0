@@ -34,7 +34,7 @@ function ParentBoard() {
         <Input aria-label="搜索学校食堂" className="h-12 pl-9 text-base" placeholder="输入学校或食堂名称" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       {q.trim() && (
-        <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+        <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
           {hits.length === 0 && <li className="px-4 py-3 text-sm text-muted-foreground">{isFetching ? "查找中…" : "没有找到，换个关键词试试"}</li>}
           {hits.map((h) => (
             <li key={h.license}>
