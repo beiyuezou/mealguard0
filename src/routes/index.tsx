@@ -1,10 +1,9 @@
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getOverview } from "@/lib/data.functions";
 import { pct } from "@/lib/scoring";
 import { IssueTag, LightBadge, SampleBadge, monthLabel } from "@/components/checkup";
-import { AskBox } from "@/components/ask-box";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -51,7 +50,7 @@ function Overview() {
   const { status, report } = data;
   return (
     <main className="mx-auto max-w-7xl px-4 py-6 sm:py-10">
-      <section className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <section className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center gap-2">{status.hasSample && <SampleBadge />}<span className="chip">数据为历史记录，不是实时监控{report ? `，截止 ${report.cutoff}` : ""}</span></div>
           <h1 className="page-title">本月食堂体检总览</h1>
@@ -60,7 +59,7 @@ function Overview() {
           </p>
         </div>
         {report && (
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2">
             <Select value={report.month} onValueChange={(v) => navigate({ search: (p) => ({ ...p, month: v, page: 1 }) })}>
               <SelectTrigger className="w-36" aria-label="月份"><SelectValue /></SelectTrigger>
               <SelectContent>{report.months.map((m) => <SelectItem key={m} value={m}>{monthLabel(m)}</SelectItem>)}</SelectContent>
@@ -76,26 +75,15 @@ function Overview() {
         )}
       </section>
 
-      <div className="mb-8 grid gap-3 md:grid-cols-2">
-        <Link to="/board/parent" className="lift group flex items-center gap-4 rounded-2xl bg-card p-5 shadow-card sm:p-6 focus-visible:outline-2 focus-visible:outline-ring"><div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-x-2 font-semibold">家长看板 <span className="text-xs font-normal text-primary">看得懂、用得上</span></div>
-          <p className="mt-1 text-sm text-muted-foreground">吃了什么、留样多久、碗筷哪天消毒，每条都能看算式。</p></div><ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-        </Link>
-        <Link to="/board/regulator" className="lift group flex items-center gap-4 rounded-2xl bg-card p-5 shadow-card sm:p-6 focus-visible:outline-2 focus-visible:outline-ring"><div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-x-2 font-semibold">监管看板 <span className="text-xs font-normal text-primary">钱、菜、人三方交叉校验</span></div>
-          <p className="mt-1 text-sm text-muted-foreground">钱菜差值率、人均餐费偏离、批次可追溯率，给核查方向不给结论。</p></div><ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-        </Link>
-      </div>
-
       {!report ? (
         <div className="rounded-xl border border-dashed border-border p-12 text-center">
           <p className="text-muted-foreground">还没有数据。</p>
           <Button asChild className="mt-4"><Link to="/data">去上传数据</Link></Button>
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+        <div className="grid gap-6">
           <div className="min-w-0 space-y-6">
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Stat label="本月风险食堂（红灯）" value={`${report.cards.redCount}`} sub={`共 ${report.cards.total} 家`} tone="red" />
               <Stat label="留样时长达标率" value={pct(report.cards.retentionOk)} sub="销样 − 留样 ≥ 设定小时" />
               <Stat label="索票索证覆盖率" value={pct(report.cards.invoiceCoverage)} sub="有进货记录的开餐日占比" />
@@ -135,9 +123,6 @@ function Overview() {
               </div>
             </div>
           </div>
-          <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
-            <AskBox suggestions={["金华留样时长不达标最多的 10 家食堂", "本月风险分最高的 5 家食堂", "现在接入了哪些数据？"]} />
-          </aside>
         </div>
       )}
     </main>

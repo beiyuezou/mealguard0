@@ -224,6 +224,7 @@
   .no-print { display: none !important; }
   body { background: white; }
   .print-card { box-shadow: none !important; break-inside: avoid; }
+  .workspace-layout { display: block !important; }
 }
 
 @utility lift {

@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { AppHeader } from "../components/app-header";
 import { SiteFooter } from "../components/site-footer";
+import { BoardSidebar, FloatingAssistant } from "../components/workspace-navigation";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "../components/ui/sonner";
 import appCss from "../styles.css?url";
@@ -140,8 +141,14 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AppHeader />
-      <Outlet />
-      <SiteFooter />
+      <div className="workspace-layout grid grid-cols-[76px_minmax(0,1fr)] md:grid-cols-[208px_minmax(0,1fr)]">
+        <BoardSidebar />
+        <div className="min-w-0 pb-20 print:pb-0">
+          <Outlet />
+          <SiteFooter />
+        </div>
+      </div>
+      <FloatingAssistant />
       <Toaster />
     </QueryClientProvider>
   );

@@ -8,9 +8,6 @@ import { useRoles } from "@/hooks/use-roles";
 const NAV = [
   { to: "/", label: "总览" },
   { to: "/canteen", label: "食堂档案" },
-  { to: "/board/parent", label: "家长看板" },
-  { to: "/board/regulator", label: "监管看板" },
-  { to: "/chat", label: "AI 对话" },
   { to: "/data", label: "数据管理" },
   { to: "/review", label: "审阅" },
   { to: "/settings", label: "设置" },
@@ -33,7 +30,7 @@ export function AppHeader() {
           <BrandMark className="size-6" />
           <span className="hidden text-[15px] font-semibold tracking-tight sm:inline">食堂体检官</span>
         </Link>
-        <nav className="-mx-1 flex min-w-0 items-center gap-0.5 overflow-x-auto text-sm [scrollbar-width:none]">
+        <nav aria-label="主导航" className="-mx-1 flex min-w-0 items-center gap-0.5 overflow-x-auto text-sm [scrollbar-width:none]">
           {NAV.map((n) => (
             <Link
               key={n.to}
