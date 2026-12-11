@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { BrandMark } from "./checkup";
 import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "./language-provider";
 
 export function AskBox({ suggestions, context }: { suggestions: string[]; context?: string }) {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const create = useServerFn(createThread);
   const [text, setText] = useState("");
@@ -27,8 +29,8 @@ export function AskBox({ suggestions, context }: { suggestions: string[]; contex
       <div className="mb-4 flex items-center gap-2.5">
         <BrandMark className="size-6" />
         <div>
-          <div className="text-sm font-semibold">问问体检官</div>
-          <div className="text-xs text-muted-foreground">数字由系统计算，AI 只负责解释</div>
+          <div className="text-sm font-semibold">{t("问问体检官", "Ask Canteen Checkup")}</div>
+          <div className="text-xs text-muted-foreground">{t("数字由系统计算，AI 只负责解释", "The system calculates; AI only explains.")}</div>
         </div>
       </div>
       <form
@@ -47,15 +49,15 @@ export function AskBox({ suggestions, context }: { suggestions: string[]; contex
               ask(text);
             }
           }}
-          placeholder="例如：金华留样时长不达标最多的 10 家食堂"
+          placeholder={t("例如：金华留样时长不达标最多的 10 家食堂", "E.g. which 10 Jinhua canteens have the most sample retention issues?")}
           className="min-h-24 resize-none border-border bg-card pr-12 shadow-none focus-visible:border-primary/60"
-          aria-label="向 AI 提问"
+          aria-label={t("向 AI 提问", "Ask AI")}
         />
-        <Button type="submit" size="icon-sm" className="absolute right-2.5 bottom-2.5 rounded-full" disabled={m.isPending} aria-label="发送">
+        <Button type="submit" size="icon-sm" className="absolute right-2.5 bottom-2.5 rounded-full" disabled={m.isPending} aria-label={t("发送", "Send")}>
           <ArrowUp className="size-4" />
         </Button>
       </form>
-      <div className="mt-4 text-xs text-muted-foreground">试试这样问</div>
+      <div className="mt-4 text-xs text-muted-foreground">{t("试试这样问", "Try asking")}</div>
       <div className="mt-2 flex flex-col gap-1.5">
         {suggestions.map((s) => (
           <button key={s} type="button" onClick={() => ask(s)} className="rounded-lg bg-card px-3 py-2 text-left text-sm text-foreground/85 transition-colors hover:bg-accent hover:text-primary focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">

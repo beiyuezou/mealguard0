@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules (食堂体检官)
+- UI language uses the root `LanguageProvider` and explicit Chinese/English text pairs; never translate raw records or change server computations. Default to Chinese for identical SSR and hydration output.
 - Shared board navigation and the floating AI entry live in `workspace-navigation.tsx`, mounted around the root outlet; preserve the existing board/chat routes and auth checks because this is presentation-only navigation.
 - All metric math, lights and risk scores live in `src/lib/scoring.ts` (pure, unit-tested); the AI never computes numbers — it only explains tool results. Why: the brief forbids invented numbers.
 - Raw CSV rows go into `rec_*` tables keyed by license number; `recompute_metrics_hours()` rebuilds `monthly_metrics` after every import/delete/hours change. Pages and AI tools read only the aggregate. Why: datasets may reach millions of rows.
