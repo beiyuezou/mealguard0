@@ -1,7 +1,7 @@
 import { buildMonthReport, buildReconcile, dataStatus, attentionFor, dataNotes, getCanteens, parentSummary, reconCover, TABLE_LABELS } from "./report.server";
 import { METRICS, fmtMetric, type MetricKey } from "./scoring";
 
-export const SYSTEM_PROMPT = `你是「食堂体检官」，服务于浙江中小学校园食堂食品安全课题的分析助手。你用中文回答。
+export const SYSTEM_PROMPT = `你是「MealSafe」（中文名：食堂体检官），服务于浙江中小学校园食堂食品安全课题的分析助手。你用中文回答。
 
 必须遵守：
 1. 所有数字、食堂名称、许可证号只能来自工具返回结果。没有调用工具就不要给出任何数字或食堂。绝不编造。
@@ -40,6 +40,7 @@ export const TOOLS = [
   { type: "function" as const, name: "reconcile", description: "查询某家食堂某月的三条对账规则：钱菜一致（差值率）、支出与供餐一致（人均餐费/人均泔水 vs 自身近 12 月四分位）、批次不断链（可追溯率、断链、重复）。返回状态、算式、核查方向", parameters: { type: "object", properties: { license: { type: "string" }, month: { type: "string" } }, required: ["license"], additionalProperties: false }, strict: false },
   { type: "function" as const, name: "trace_chain", description: "按对账规则给食堂排序：metric=gap_rate（钱菜差值率，高者在前）或 trace_rate（批次可追溯率，低者在前），可按地区筛选", parameters: { type: "object", properties: { metric: { type: "string", enum: ["gap_rate", "trace_rate"] }, month: { type: "string" }, region: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 20 } }, required: ["metric"], additionalProperties: false }, strict: false },
   { type: "function" as const, name: "parent_view", description: "给家长看的大白话月度小结（系统生成的句子），以及每条对应的数据来源", parameters: { type: "object", properties: { license: { type: "string" }, month: { type: "string" } }, required: ["license"], additionalProperties: false }, strict: false },
+  { type: "function" as const, name: "graph_relations", description: "查询某家食堂某月的关系网络（Relate 图模型）：每个指标来自哪张数据表、对账规则依赖哪些表、和哪些食堂共用同一主要供应商。只读，只返回关系和系统已算出的数值", parameters: { type: "object", properties: { license: { type: "string" }, month: { type: "string" } }, required: ["license"], additionalProperties: false }, strict: false },
   { type: "function" as const, name: "trend", description: "查看某家食堂某指标近 6 个月趋势", parameters: { type: "object", properties: { license: { type: "string" }, metric: { type: "string", enum: metricEnum }, month: { type: "string" } }, required: ["license", "metric"], additionalProperties: false }, strict: false },
 ];
 
@@ -151,6 +152,18 @@ export async function runTool(name: string, args: Args): Promise<unknown> {
         threshold: metric === "gap_rate" ? `差值率 > ${(r.thresholds.gapRate * 100).toFixed(1)}% 需要复核（建议初值，待校准）` : undefined,
         rows: rows.slice(0, limit).map((x, n) => ({ rank: n + 1, canteen: x.i.canteen.name, license: x.i.canteen.license, value: x.rule!.display, status: x.rule!.status === "flag" ? "需要复核" : "对得上", finding: x.rule!.finding })),
         source: { tables: rows[0]?.rule?.tables ?? [], range: r.month.slice(0, 7), records: `${rows.length} 家食堂的月度汇总` },
+      };
+    }
+    case "graph_relations": {
+      const { canteenGraph } = await import("./report.server");
+      const g = await canteenGraph(s(args["license"]) ?? "", s(args["month"]));
+      if (!g) return { error: "未找到该食堂在该月份的记录（未见记录不等于未执行）" };
+      const name = new Map(g.graph.nodes.map((n) => [n.id, n]));
+      const rel = (type: string) => g.graph.edges.filter((e) => e.type === type).map((e) => ({ from: name.get(e.from)?.label, to: name.get(e.to)?.label, light: name.get(e.from)?.light ?? name.get(e.to)?.light, value: e.value }));
+      return {
+        ...sampleNote, canteen: g.canteen.name, month: g.month, cutoff: g.cutoff, graph_url: `/graph?license=${g.canteen.license}&month=${g.month}`,
+        metric_to_dataset: rel("FROM_TABLE"), rule_to_dataset: rel("USES"), shares_supplier_with: rel("BUYS_FROM").map((x) => x.from).filter((x) => x !== g.canteen.name),
+        source: { tables: [...new Set(g.graph.nodes.filter((n) => n.kind === "Dataset").map((n) => n.label))], range: g.month.slice(0, 7), records: "月度汇总关系图" },
       };
     }
     case "parent_view": {

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-const body = z.object({ threadId: z.string().uuid(), message: z.string().min(1).max(2000) });
+const body = z.object({ threadId: z.string().uuid(), message: z.string().min(1).max(2000), language: z.enum(["zh", "en"]).optional() });
 
 export const Route = createFileRoute("/api/chat")({
   server: {
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/chat")({
         if (!userId) return new Response("unauthorized", { status: 401 });
         const parsed = body.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return new Response("bad request", { status: 400 });
-        const { threadId, message } = parsed.data;
+        const { threadId, message, language } = parsed.data;
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { streamResponse, GatewayError } = await import("@lovable.dev/ai-gateway");
         const { SYSTEM_PROMPT, TOOLS, runTool, redact } = await import("@/lib/agent.server");
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/api/chat")({
             ];
             try {
               for (let round = 0; round < 6; round++) {
-                const s = await streamResponse({ model: "openai/gpt-6-astra", instructions: SYSTEM_PROMPT, input, tools: TOOLS });
+                const s = await streamResponse({ model: "openai/gpt-6-astra", instructions: language === "en" ? `${SYSTEM_PROMPT}\n\nThe user has switched the interface to English: answer in English (keep canteen names, dataset names and the citation tag content as returned by tools).` : SYSTEM_PROMPT, input, tools: TOOLS });
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 let output: any[] = [];
                 for await (const ev of s) {

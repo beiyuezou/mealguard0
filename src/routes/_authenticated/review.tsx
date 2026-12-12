@@ -10,9 +10,9 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/_authenticated/review")({
   head: () => ({
     meta: [
-      { title: "审阅工作台 · 食堂体检官" },
+      { title: "审阅工作台 · MealSafe" },
       { name: "description", content: "审阅新导入的数据集、处理数据纠错申诉、查看操作日志。" },
-      { property: "og:title", content: "审阅工作台 · 食堂体检官" },
+      { property: "og:title", content: "审阅工作台 · MealSafe" },
       { property: "og:description", content: "人工审阅工作台" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

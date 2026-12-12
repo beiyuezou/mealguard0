@@ -3,7 +3,8 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getOverview } from "@/lib/data.functions";
 import { pct } from "@/lib/scoring";
-import { IssueTag, LightBadge, SampleBadge, monthLabel } from "@/components/checkup";
+import { IssueTag, LightBadge, SampleBadge, useMonthLabel } from "@/components/checkup";
+import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -29,20 +30,32 @@ export const Route = createFileRoute("/")({
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(overviewQuery(deps.month, deps.region, deps.page)),
   head: () => ({
     meta: [
-      { title: "总览 · 食堂体检官" },
+      { title: "总览 · MealSafe" },
       { name: "description", content: "浙江中小学校园食堂本月体检总览：风险食堂、留样达标、索票索证与温湿度预警。" },
-      { property: "og:title", content: "总览 · 食堂体检官" },
+      { property: "og:title", content: "总览 · MealSafe" },
       { property: "og:description", content: "浙江中小学校园食堂月度体检总览" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Overview,
-  errorComponent: ({ error }: ErrorComponentProps) => <div className="p-10 text-center text-muted-foreground">总览加载失败：{error instanceof Error ? error.message : ""}</div>,
-  notFoundComponent: () => <div className="p-10 text-center">未找到</div>,
+  errorComponent: ({ error }: ErrorComponentProps) => <LoadError message={error instanceof Error ? error.message : ""} />,
+  notFoundComponent: () => <NotFoundMsg />,
 });
 
+function LoadError({ message }: { message: string }) {
+  const { t } = useLanguage();
+  return <div className="p-10 text-center text-muted-foreground">{t("总览加载失败：", "Overview failed to load: ")}{message}</div>;
+}
+
+function NotFoundMsg() {
+  const { t } = useLanguage();
+  return <div className="p-10 text-center">{t("未找到", "Not found")}</div>;
+}
+
 function Overview() {
+  const { t } = useLanguage();
+  const monthLabel = useMonthLabel();
   const raw = Route.useSearch();
   const s = { month: raw.month ?? "", region: raw.region ?? "", page: raw.page ?? 1 };
   const navigate = Route.useNavigate();
@@ -52,22 +65,22 @@ function Overview() {
     <main className="mx-auto max-w-7xl px-4 py-6 sm:py-10">
       <section className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <div className="mb-3 flex flex-wrap items-center gap-2">{status.hasSample && <SampleBadge />}<span className="chip">数据为历史记录，不是实时监控{report ? `，截止 ${report.cutoff}` : ""}</span></div>
-          <h1 className="page-title">本月食堂体检总览</h1>
+          <div className="mb-3 flex flex-wrap items-center gap-2">{status.hasSample && <SampleBadge />}<span className="chip">{t("数据为历史记录，不是实时监控", "Historical data, not live monitoring")}{report ? t(`，截止 ${report.cutoff}`, ` · as of ${report.cutoff}`) : ""}</span></div>
+          <h1 className="page-title">{t("本月食堂体检总览", "Monthly canteen checkup overview")}</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            已接入 <b className="num text-foreground">{status.tableCount}</b> 张表，覆盖 {status.firstMonth ? `${monthLabel(status.firstMonth)} – ${monthLabel(status.lastMonth ?? status.firstMonth)}` : "暂无月份"}，共 <b className="num text-foreground">{status.canteenCount}</b> 家食堂。
+            {t("已接入 ", "")}<b className="num text-foreground">{status.tableCount}</b>{t(" 张表，覆盖 ", " datasets connected, covering ")}{status.firstMonth ? `${monthLabel(status.firstMonth)} – ${monthLabel(status.lastMonth ?? status.firstMonth)}` : t("暂无月份", "no months yet")}{t("，共 ", ", ")}<b className="num text-foreground">{status.canteenCount}</b>{t(" 家食堂。", " canteens.")}
           </p>
         </div>
         {report && (
           <div className="flex shrink-0 flex-wrap gap-2">
             <Select value={report.month} onValueChange={(v) => navigate({ search: (p) => ({ ...p, month: v, page: 1 }) })}>
-              <SelectTrigger className="w-36" aria-label="月份"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-36" aria-label={t("月份", "Month")}><SelectValue /></SelectTrigger>
               <SelectContent>{report.months.map((m) => <SelectItem key={m} value={m}>{monthLabel(m)}</SelectItem>)}</SelectContent>
             </Select>
             <Select value={s.region || "all"} onValueChange={(v) => navigate({ search: (p) => ({ ...p, region: v === "all" ? "" : v, page: 1 }) })}>
-              <SelectTrigger className="w-32" aria-label="地区"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-32" aria-label={t("地区", "Region")}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">全部地区</SelectItem>
+                <SelectItem value="all">{t("全部地区", "All regions")}</SelectItem>
                 {report.regions.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -77,28 +90,28 @@ function Overview() {
 
       {!report ? (
         <div className="rounded-xl border border-dashed border-border p-12 text-center">
-          <p className="text-muted-foreground">还没有数据。</p>
-          <Button asChild className="mt-4"><Link to="/data">去上传数据</Link></Button>
+          <p className="text-muted-foreground">{t("还没有数据。", "No data yet.")}</p>
+          <Button asChild className="mt-4"><Link to="/data">{t("去上传数据", "Upload data")}</Link></Button>
         </div>
       ) : (
         <div className="grid gap-6">
           <div className="min-w-0 space-y-6">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Stat label="本月风险食堂（红灯）" value={`${report.cards.redCount}`} sub={`共 ${report.cards.total} 家`} tone="red" />
-              <Stat label="留样时长达标率" value={pct(report.cards.retentionOk)} sub="销样 − 留样 ≥ 设定小时" />
-              <Stat label="索票索证覆盖率" value={pct(report.cards.invoiceCoverage)} sub="有进货记录的开餐日占比" />
-              <Stat label="温湿度预警次数" value={`${report.cards.alerts}`} sub={`其中未见处置 ${report.cards.unhandled} 次`} {...(report.cards.unhandled > 0 ? { tone: "yellow" as const } : {})} />
+              <Stat label={t("本月风险食堂（红灯）", "Risk canteens this month (red)")} value={`${report.cards.redCount}`} sub={t(`共 ${report.cards.total} 家`, `of ${report.cards.total}`)} tone="red" />
+              <Stat label={t("留样时长达标率", "Sample retention compliance")} value={pct(report.cards.retentionOk)} sub={t("销样 − 留样 ≥ 设定小时", "Disposal − retention ≥ required hours")} />
+              <Stat label={t("索票索证覆盖率", "Invoice coverage")} value={pct(report.cards.invoiceCoverage)} sub={t("有进货记录的开餐日占比", "Share of meal days with purchase records")} />
+              <Stat label={t("温湿度预警次数", "Temperature/humidity alerts")} value={`${report.cards.alerts}`} sub={t(`其中未见处置 ${report.cards.unhandled} 次`, `${report.cards.unhandled} with no handling record`)} {...(report.cards.unhandled > 0 ? { tone: "yellow" as const } : {})} />
             </div>
 
             <div className="overflow-hidden rounded-xl bg-card shadow-card">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 pt-4 pb-3">
-                <h2 className="section-title">风险排行 · {monthLabel(report.month)}</h2>
-                <span className="text-xs text-muted-foreground">风险是线索，不是处罚结论</span>
+                <h2 className="section-title">{t("风险排行", "Risk ranking")} · {monthLabel(report.month)}</h2>
+                <span className="text-xs text-muted-foreground">{t("风险是线索，不是处罚结论", "Risks are leads, not penalties")}</span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead className="bg-surface text-left text-xs text-foreground/70">
-                    <tr><th className="px-5 py-2.5 font-medium">食堂</th><th className="px-4 py-2.5 font-medium whitespace-nowrap">地区</th><th className="px-4 py-2.5 text-right font-medium whitespace-nowrap">风险分</th><th className="px-4 py-2.5 font-medium">灯</th><th className="px-5 py-2.5 font-medium whitespace-nowrap">主要问题</th></tr>
+                    <tr><th className="px-5 py-2.5 font-medium">{t("食堂", "Canteen")}</th><th className="px-4 py-2.5 font-medium whitespace-nowrap">{t("地区", "Region")}</th><th className="px-4 py-2.5 text-right font-medium whitespace-nowrap">{t("风险分", "Risk score")}</th><th className="px-4 py-2.5 font-medium">{t("灯", "Light")}</th><th className="px-5 py-2.5 font-medium whitespace-nowrap">{t("主要问题", "Main issues")}</th></tr>
                   </thead>
                   <tbody>
                     {report.rows.map((r) => (
@@ -117,9 +130,9 @@ function Overview() {
                 </table>
               </div>
               <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-2 text-sm">
-                <span className="num text-muted-foreground">第 {report.page} / {report.pageCount} 页</span>
-                <Button variant="ghost" size="icon-sm" disabled={report.page <= 1} onClick={() => navigate({ search: (p) => ({ ...p, page: report.page - 1 }) })} aria-label="上一页"><ChevronLeft className="size-4" /></Button>
-                <Button variant="ghost" size="icon-sm" disabled={report.page >= report.pageCount} onClick={() => navigate({ search: (p) => ({ ...p, page: report.page + 1 }) })} aria-label="下一页"><ChevronRight className="size-4" /></Button>
+                <span className="num text-muted-foreground">{t(`第 ${report.page} / ${report.pageCount} 页`, `Page ${report.page} / ${report.pageCount}`)}</span>
+                <Button variant="ghost" size="icon-sm" disabled={report.page <= 1} onClick={() => navigate({ search: (p) => ({ ...p, page: report.page - 1 }) })} aria-label={t("上一页", "Previous page")}><ChevronLeft className="size-4" /></Button>
+                <Button variant="ghost" size="icon-sm" disabled={report.page >= report.pageCount} onClick={() => navigate({ search: (p) => ({ ...p, page: report.page + 1 }) })} aria-label={t("下一页", "Next page")}><ChevronRight className="size-4" /></Button>
               </div>
             </div>
           </div>

@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as DataRouteImport } from './routes/data'
+import { Route as GraphRouteImport } from './routes/graph'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated/review'
@@ -47,6 +48,11 @@ const ChatRoute = ChatRouteImport.update({
 const DataRoute = DataRouteImport.update({
   id: '/data',
   path: '/data',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GraphRoute = GraphRouteImport.update({
+  id: '/graph',
+  path: '/graph',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LegalRoute = LegalRouteImport.update({
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/chat': typeof ChatRouteWithChildren
   '/data': typeof DataRoute
+  '/graph': typeof GraphRoute
   '/legal': typeof LegalRoute
   '/settings': typeof SettingsRoute
   '/review': typeof AuthenticatedReviewRoute
@@ -120,6 +127,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/data': typeof DataRoute
+  '/graph': typeof GraphRoute
   '/legal': typeof LegalRoute
   '/settings': typeof SettingsRoute
   '/review': typeof AuthenticatedReviewRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/chat': typeof ChatRouteWithChildren
   '/data': typeof DataRoute
+  '/graph': typeof GraphRoute
   '/legal': typeof LegalRoute
   '/settings': typeof SettingsRoute
   '/_authenticated/review': typeof AuthenticatedReviewRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/chat'
     | '/data'
+    | '/graph'
     | '/legal'
     | '/settings'
     | '/review'
@@ -171,6 +181,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/data'
+    | '/graph'
     | '/legal'
     | '/settings'
     | '/review'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/chat'
     | '/data'
+    | '/graph'
     | '/legal'
     | '/settings'
     | '/_authenticated/review'
@@ -206,6 +218,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ChatRoute: typeof ChatRouteWithChildren
   DataRoute: typeof DataRoute
+  GraphRoute: typeof GraphRoute
   LegalRoute: typeof LegalRoute
   SettingsRoute: typeof SettingsRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -250,6 +263,13 @@ declare module '@tanstack/react-router' {
       path: '/data'
       fullPath: '/data'
       preLoaderRoute: typeof DataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/graph': {
+      id: '/graph'
+      path: '/graph'
+      fullPath: '/graph'
+      preLoaderRoute: typeof GraphRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal': {
@@ -354,6 +374,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ChatRoute: ChatRouteWithChildren,
   DataRoute: DataRoute,
+  GraphRoute: GraphRoute,
   LegalRoute: LegalRoute,
   SettingsRoute: SettingsRoute,
   ApiChatRoute: ApiChatRoute,

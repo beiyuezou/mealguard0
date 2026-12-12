@@ -9,9 +9,9 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/canteen/")({
   head: () => ({
     meta: [
-      { title: "食堂档案 · 食堂体检官" },
+      { title: "食堂档案 · MealSafe" },
       { name: "description", content: "按食品经营许可证编号或食堂名称查找食堂月度体检档案。" },
-      { property: "og:title", content: "食堂档案 · 食堂体检官" },
+      { property: "og:title", content: "食堂档案 · MealSafe" },
       { property: "og:description", content: "查找食堂月度体检档案" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

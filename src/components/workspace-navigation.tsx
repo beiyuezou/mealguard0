@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { ArrowRight, MessageCircle, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowRight, MessageCircle, Network, ShieldCheck, Users, X } from "lucide-react";
 import { useState } from "react";
 import { AskBox } from "./ask-box";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
@@ -8,6 +8,7 @@ import { useLanguage } from "./language-provider";
 const BOARDS = [
   { to: "/board/parent", label: "家长看板", en: "Parents", icon: Users, subtitle: "看得懂、用得上", subtitleEn: "Clear and practical", description: "吃了什么、留样多久、碗筷哪天消毒，每条都能看算式。", descriptionEn: "Menus, food sample retention and disinfection, with calculations for every metric." },
   { to: "/board/regulator", label: "监管看板", en: "Oversight", icon: ShieldCheck, subtitle: "钱、菜、人三方交叉校验", subtitleEn: "Cross-check spending, food and diners", description: "钱菜差值率、人均餐费偏离、批次可追溯率，给核查方向不给结论。", descriptionEn: "Payment gaps, meal cost deviations and batch traceability: review leads, not conclusions." },
+  { to: "/graph", label: "关系图", en: "Graph", icon: Network, subtitle: "指标之间怎么相连", subtitleEn: "How metrics connect", description: "指标、数据表、供应商与对账规则的关系网络，用 Relate 图库查询。", descriptionEn: "Metrics, datasets, suppliers and rules as a network, queried with Relate." },
 ] as const;
 
 export function BoardSidebar() {

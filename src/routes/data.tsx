@@ -21,9 +21,9 @@ export const Route = createFileRoute("/data")({
   loader: ({ context }) => context.queryClient.ensureQueryData(datasetsQuery),
   head: () => ({
     meta: [
-      { title: "数据管理 · 食堂体检官" },
+      { title: "数据管理 · MealSafe" },
       { name: "description", content: "上传浙江公共数据开放平台下载的校园食堂 CSV，并把列对应到标准字段。" },
-      { property: "og:title", content: "数据管理 · 食堂体检官" },
+      { property: "og:title", content: "数据管理 · MealSafe" },
       { property: "og:description", content: "上传校园食堂 CSV 数据" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

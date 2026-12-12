@@ -14,9 +14,9 @@ export const Route = createFileRoute("/settings")({
   loader: ({ context }) => context.queryClient.ensureQueryData(settingsQuery),
   head: () => ({
     meta: [
-      { title: "设置 · 食堂体检官" },
+      { title: "设置 · MealSafe" },
       { name: "description", content: "调整体检指标的红黄灯阈值与风险分口径。" },
-      { property: "og:title", content: "设置 · 食堂体检官" },
+      { property: "og:title", content: "设置 · MealSafe" },
       { property: "og:description", content: "调整体检阈值" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

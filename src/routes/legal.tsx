@@ -11,9 +11,9 @@ import { Textarea } from "@/components/ui/textarea";
 export const Route = createFileRoute("/legal")({
   head: () => ({
     meta: [
-      { title: "法律声明与隐私说明 · 食堂体检官" },
+      { title: "法律声明与隐私说明 · MealSafe" },
       { name: "description", content: "数据来源、使用目的、个人信息保护、AI 生成内容标识与数据纠错渠道。" },
-      { property: "og:title", content: "法律声明与隐私说明 · 食堂体检官" },
+      { property: "og:title", content: "法律声明与隐私说明 · MealSafe" },
       { property: "og:description", content: "数据来源、隐私保护与纠错渠道" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

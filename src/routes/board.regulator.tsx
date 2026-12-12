@@ -18,9 +18,9 @@ export const Route = createFileRoute("/board/regulator")({
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(boardQuery(deps.month)),
   head: () => ({
     meta: [
-      { title: "监管看板 · 食堂体检官" },
+      { title: "监管看板 · MealSafe" },
       { name: "description", content: "钱菜差值率、异常线索分布、批次可追溯率、人均餐费偏离：给核查方向，不给处理意见。" },
-      { property: "og:title", content: "监管看板 · 食堂体检官" },
+      { property: "og:title", content: "监管看板 · MealSafe" },
       { property: "og:description", content: "三条对账规则的监管视图" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

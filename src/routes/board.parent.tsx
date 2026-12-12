@@ -9,9 +9,9 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/board/parent")({
   head: () => ({
     meta: [
-      { title: "家长看板 · 食堂体检官" },
+      { title: "家长看板 · MealSafe" },
       { name: "description", content: "家长看得懂的食堂月度记录：吃了什么、留样多久、碗筷哪天消毒，每条都能看算式和来源。" },
-      { property: "og:title", content: "家长看板 · 食堂体检官" },
+      { property: "og:title", content: "家长看板 · MealSafe" },
       { property: "og:description", content: "看得懂、用得上的校园食堂记录" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

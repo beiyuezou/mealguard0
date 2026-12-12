@@ -29,7 +29,7 @@ export function AskBox({ suggestions, context }: { suggestions: string[]; contex
       <div className="mb-4 flex items-center gap-2.5">
         <BrandMark className="size-6" />
         <div>
-          <div className="text-sm font-semibold">{t("问问体检官", "Ask Canteen Checkup")}</div>
+          <div className="text-sm font-semibold">{t("问问 MealSafe", "Ask MealSafe")}</div>
           <div className="text-xs text-muted-foreground">{t("数字由系统计算，AI 只负责解释", "The system calculates; AI only explains.")}</div>
         </div>
       </div>

@@ -74,7 +74,7 @@ const lit = (v: unknown): string =>
 /** 可提交到仓库、可人工审阅的 Cypher 种子脚本 */
 export function graphToCypherScript(g: Graph): string {
   const lines = ["// MealSafe 关系图种子（由 scripts/export-graph.ts 生成，勿手改）", `// 数据来源：${DATA_SOURCE}；只含月度汇总，不含原始记录与个人信息`];
-  for (const n of g.nodes) lines.push(`CREATE (:${n.kind} {id: ${lit(n.id)}, label: ${lit(n.label)}, light: ${lit(n.light)}, value: ${lit(n.value)}, note: ${lit(n.note)});`);
+  for (const n of g.nodes) lines.push(`CREATE (:${n.kind} {id: ${lit(n.id)}, label: ${lit(n.label)}, light: ${lit(n.light)}, value: ${lit(n.value)}, note: ${lit(n.note)}});`);
   for (const e of g.edges) lines.push(`MATCH (a {id: ${lit(e.from)}}), (b {id: ${lit(e.to)}}) CREATE (a)-[:${e.type} {value: ${lit(e.value)}}]->(b);`);
   return lines.join("\n") + "\n";
 }

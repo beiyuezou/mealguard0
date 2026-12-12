@@ -30,7 +30,7 @@ export function AppHeader() {
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
         <Link to="/" className="flex shrink-0 items-center gap-2">
           <BrandMark className="size-6" />
-          <span className="hidden text-[15px] font-semibold tracking-tight lg:inline">{t("食堂体检官", "Canteen Checkup")}</span>
+          <span className="hidden text-[15px] font-semibold tracking-tight lg:inline">MealSafe</span>
         </Link>
         <nav aria-label={t("主导航", "Main navigation")} className="-mx-1 flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto text-sm [scrollbar-width:none]">
           {NAV.map((n) => (

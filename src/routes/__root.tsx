@@ -87,9 +87,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "食堂体检官 · 浙江中小学校园食堂月度体检" },
+      { title: "MealSafe · 浙江中小学校园食堂月度体检" },
       { name: "description", content: "读取浙江公共数据开放平台的校园食堂数据，按月体检、发现风险线索，并生成可放进报告的食堂档案。" },
-      { property: "og:title", content: "食堂体检官" },
+      { property: "og:title", content: "MealSafe" },
       { property: "og:description", content: "浙江中小学校园食堂月度体检与 AI 问答" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

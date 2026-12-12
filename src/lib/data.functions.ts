@@ -192,3 +192,10 @@ export const getReviewFlags = createServerFn({ method: "GET" })
     const { data: flags } = await supabaseAdmin.from("review_flags").select("license,note,conclusion,reviewer").eq("month", data.month);
     return flags ?? [];
   });
+
+export const getCanteenGraph = createServerFn({ method: "GET" })
+  .inputValidator((d) => z.object({ license: z.string().max(40), month: z.string().optional() }).parse(d))
+  .handler(async ({ data }) => {
+    const { canteenGraph } = await import("./report.server");
+    return canteenGraph(data.license, data.month);
+  });
