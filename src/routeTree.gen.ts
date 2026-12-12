@@ -21,6 +21,7 @@ import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as BoardParentRouteImport } from './routes/board.parent'
 import { Route as BoardRegulatorRouteImport } from './routes/board.regulator'
+import { Route as BoardStudentRouteImport } from './routes/board.student'
 import { Route as CanteenIndexRouteImport } from './routes/canteen.index'
 import { Route as CanteenLicenseRouteImport } from './routes/canteen.$license'
 import { Route as ChatIndexRouteImport } from './routes/chat.index'
@@ -85,6 +86,11 @@ const BoardRegulatorRoute = BoardRegulatorRouteImport.update({
   path: '/board/regulator',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BoardStudentRoute = BoardStudentRouteImport.update({
+  id: '/board/student',
+  path: '/board/student',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CanteenIndexRoute = CanteenIndexRouteImport.update({
   id: '/canteen/',
   path: '/canteen/',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/board/parent': typeof BoardParentRoute
   '/board/regulator': typeof BoardRegulatorRoute
+  '/board/student': typeof BoardStudentRoute
   '/canteen/$license': typeof CanteenLicenseRoute
   '/chat/$threadId': typeof ChatThreadIdRoute
   '/canteen/': typeof CanteenIndexRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/board/parent': typeof BoardParentRoute
   '/board/regulator': typeof BoardRegulatorRoute
+  '/board/student': typeof BoardStudentRoute
   '/canteen/$license': typeof CanteenLicenseRoute
   '/chat/$threadId': typeof ChatThreadIdRoute
   '/canteen': typeof CanteenIndexRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/board/parent': typeof BoardParentRoute
   '/board/regulator': typeof BoardRegulatorRoute
+  '/board/student': typeof BoardStudentRoute
   '/canteen/$license': typeof CanteenLicenseRoute
   '/chat/$threadId': typeof ChatThreadIdRoute
   '/canteen/': typeof CanteenIndexRoute
@@ -172,6 +181,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/board/parent'
     | '/board/regulator'
+    | '/board/student'
     | '/canteen/$license'
     | '/chat/$threadId'
     | '/canteen/'
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/board/parent'
     | '/board/regulator'
+    | '/board/student'
     | '/canteen/$license'
     | '/chat/$threadId'
     | '/canteen'
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/board/parent'
     | '/board/regulator'
+    | '/board/student'
     | '/canteen/$license'
     | '/chat/$threadId'
     | '/canteen/'
@@ -224,6 +236,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRoute
   BoardParentRoute: typeof BoardParentRoute
   BoardRegulatorRoute: typeof BoardRegulatorRoute
+  BoardStudentRoute: typeof BoardStudentRoute
   CanteenLicenseRoute: typeof CanteenLicenseRoute
   CanteenIndexRoute: typeof CanteenIndexRoute
 }
@@ -314,6 +327,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BoardRegulatorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/board/student': {
+      id: '/board/student'
+      path: '/board/student'
+      fullPath: '/board/student'
+      preLoaderRoute: typeof BoardStudentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/canteen/': {
       id: '/canteen/'
       path: '/canteen'
@@ -380,6 +400,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRoute,
   BoardParentRoute: BoardParentRoute,
   BoardRegulatorRoute: BoardRegulatorRoute,
+  BoardStudentRoute: BoardStudentRoute,
   CanteenLicenseRoute: CanteenLicenseRoute,
   CanteenIndexRoute: CanteenIndexRoute,
 }

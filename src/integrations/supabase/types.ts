@@ -239,6 +239,69 @@ export type Database = {
         }
         Relationships: []
       }
+      menu_feedback: {
+        Row: {
+          created_at: string
+          disliked: string[]
+          environment: number
+          freshness: number
+          hygiene: number
+          id: string
+          liked: string[]
+          menu_id: string
+          price: number
+          restrictions: string[]
+          speed: number
+          updated_at: string
+          user_id: string
+          variety: number
+          wish: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          disliked?: string[]
+          environment: number
+          freshness: number
+          hygiene: number
+          id?: string
+          liked?: string[]
+          menu_id: string
+          price: number
+          restrictions?: string[]
+          speed: number
+          updated_at?: string
+          user_id: string
+          variety: number
+          wish?: string
+        }
+        Update: {
+          created_at?: string
+          disliked?: string[]
+          environment?: number
+          freshness?: number
+          hygiene?: number
+          id?: string
+          liked?: string[]
+          menu_id?: string
+          price?: number
+          restrictions?: string[]
+          speed?: number
+          updated_at?: string
+          user_id?: string
+          variety?: number
+          wish?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "menu_feedback_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "weekly_menus"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       monthly_metrics: {
         Row: {
           alert_avg_min: number | null
@@ -950,6 +1013,40 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      weekly_menus: {
+        Row: {
+          canteen_name: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_sample: boolean
+          items: NonNullable<Json>
+          raw_text: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          canteen_name: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_sample?: boolean
+          items?: NonNullable<Json>
+          raw_text?: string
+          week_start: string
+        }
+        Update: {
+          canteen_name?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_sample?: boolean
+          items?: NonNullable<Json>
+          raw_text?: string
+          week_start?: string
         }
         Relationships: []
       }
