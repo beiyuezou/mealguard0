@@ -298,3 +298,23 @@ export async function buildReconcile(month: string, license?: string): Promise<{
   }
   return { cover, items };
 }
+
+// ============ 关系图（Relate） ============
+/** 一家食堂一个月的关系网络；数值全部来自上面已算好的体检与对账结果 */
+export async function canteenGraph(license: string, month?: string) {
+  const { buildCanteenGraph } = await import("./graph");
+  const report = await buildMonthReport(month);
+  const item = report?.items.find((i) => i.canteen.license === license.toUpperCase());
+  if (!report || !item) return null;
+  const rules = (await buildReconcile(report.month, item.canteen.license)).items.get(item.canteen.license) ?? [];
+  const sup = item.row.top_supplier;
+  const peers = sup ? report.items.filter((i) => i.row.top_supplier === sup).slice(0, 12).map((i) => ({ license: i.canteen.license, name: i.canteen.name })) : [];
+  const graph = buildCanteenGraph({
+    canteen: item.canteen, month: report.month, light: item.light, score: item.score,
+    metrics: item.results.map((r) => { const d = METRICS.find((m) => m.key === r.key)!; return { key: d.key, label: d.label, table: d.table, value: fmtMetric(d, r.value), light: r.light }; }),
+    supplier: sup ? { name: sup, share: item.row.top_supplier_share == null ? "—" : pct(Number(item.row.top_supplier_share)) } : null,
+    peers,
+    rules: rules.map((r) => ({ key: r.key, title: r.title, tables: r.tables, status: r.status === "flag" ? "yellow" : r.status === "ok" ? "green" : "gray" })),
+  });
+  return { month: report.month, months: report.months, cutoff: report.cutoff, canteen: item.canteen, sample: item.canteen.is_sample, graph };
+}
