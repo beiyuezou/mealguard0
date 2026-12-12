@@ -13,9 +13,11 @@ import { Input } from "@/components/ui/input";
 import { Link } from "@tanstack/react-router";
 import { useRoles } from "@/hooks/use-roles";
 import { Progress } from "@/components/ui/progress";
+import { useLanguage } from "@/components/language-provider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const datasetsQuery = queryOptions({ queryKey: ["datasets"], queryFn: () => listDatasets() });
+import { StatusMessage } from "@/components/status-message";
 
 export const Route = createFileRoute("/data")({
   loader: ({ context }) => context.queryClient.ensureQueryData(datasetsQuery),
@@ -30,9 +32,10 @@ export const Route = createFileRoute("/data")({
     ],
   }),
   component: DataPage,
-  errorComponent: () => <div className="p-10 text-center text-muted-foreground">数据列表加载失败</div>,
-  notFoundComponent: () => <div className="p-10 text-center">未找到</div>,
+  errorComponent: () => <StatusMessage zh="数据列表加载失败" en="Dataset list failed to load" />,
+  notFoundComponent: () => <StatusMessage zh="未找到" en="Not found" />,
 });
+
 
 const NONE = "__none";
 const BATCH = 2000;
@@ -64,6 +67,7 @@ async function detectEncoding(f: File): Promise<string> {
 }
 
 function DataPage() {
+  const { t: tr, language } = useLanguage();
   const { data: datasets } = useSuspenseQuery(datasetsQuery);
   const qc = useQueryClient();
   const [tableType, setTableType] = useState<TableType>("retention");
@@ -119,7 +123,7 @@ function DataPage() {
 
   const runImport = useMutation({
     mutationFn: async () => {
-      if (!file) throw new Error("请先选择文件");
+      if (!file) throw new Error(tr("请先选择文件", "Choose a file first"));
       const used = Object.fromEntries(Object.entries(mapping).filter(([, v]) => v && v !== NONE));
       const { id } = await create({ data: { tableType, fileName: file.name, mapping: used, ...(sourceName.trim() ? { sourceName: sourceName.trim() } : {}), ...(downloadedOn ? { downloadedOn } : {}) } });
       let rows = 0, linked = 0;
@@ -181,63 +185,63 @@ function DataPage() {
       return report;
     },
     onSuccess: async (r) => {
-      toast.success(`导入完成：${r.rows} 行，可关联 ${(r.linkRate * 100).toFixed(1)}%。审阅员审阅通过后才参与体检。`);
+      toast.success(tr(`导入完成：${r.rows} 行，可关联 ${(r.linkRate * 100).toFixed(1)}%。审阅员审阅通过后才参与体检。`, `Imported ${r.rows} rows, ${(r.linkRate * 100).toFixed(1)}% linkable. It counts once a reviewer approves it.`));
       setFile(null); setHeaders([]); setPreview([]);
       await qc.invalidateQueries();
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "导入失败"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : tr("导入失败", "Import failed")),
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
-    onSuccess: async () => { toast.success("已删除，指标已重新计算"); await qc.invalidateQueries(); },
+    onSuccess: async () => { toast.success(tr("已删除，指标已重新计算", "Deleted; metrics recomputed")); await qc.invalidateQueries(); },
   });
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-2xl font-semibold tracking-tight">数据管理</h1>
-      <p className="mt-2 text-sm text-muted-foreground">上传从浙江公共数据开放平台下载的 CSV，选择它属于哪张表，再把列对应到标准字段。各表通过食品经营许可证编号关联到同一家食堂。新导入的数据需审阅员在「审阅」页核对通过后，才参与体检计算。</p>
+      <h1 className="text-2xl font-semibold tracking-tight">{tr("数据管理", "Data management")}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{tr("上传从浙江公共数据开放平台下载的 CSV，选择它属于哪张表，再把列对应到标准字段。各表通过食品经营许可证编号关联到同一家食堂。新导入的数据需审阅员在「审阅」页核对通过后，才参与体检计算。", "Upload a CSV downloaded from the Zhejiang Public Data Open Platform, choose which table it is, then map its columns to standard fields. Tables link to the same canteen by food business licence number. New imports count only after a reviewer approves them on the Review page.")}</p>
       {ready && !canEdit && (
-        <p className="mt-4 rounded-lg border border-status-yellow/40 bg-status-yellow/10 px-4 py-3 text-sm">导入和删除数据需要审阅员账号。<Link to="/auth" className="font-medium text-primary underline">登录</Link></p>
+        <p className="mt-4 rounded-lg border border-status-yellow/40 bg-status-yellow/10 px-4 py-3 text-sm">{tr("导入和删除数据需要审阅员账号。", "Importing and deleting data needs a reviewer account. ")}<Link to="/auth" className="font-medium text-primary underline">{tr("登录", "Sign in")}</Link></p>
       )}
 
       <section className="mt-6 rounded-xl bg-card shadow-card p-5">
         <div className="grid gap-4 md:grid-cols-2">
           <label className="space-y-1.5 text-sm">
-            <span className="font-medium">这份文件属于哪张表</span>
+            <span className="font-medium">{tr("这份文件属于哪张表", "Which table is this file")}</span>
             <Select value={tableType} onValueChange={(v) => changeTable(v as TableType)}>
-              <SelectTrigger aria-label="表类型"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={tr("表类型", "Table type")}><SelectValue /></SelectTrigger>
               <SelectContent>{TABLES.map((t) => <SelectItem key={t.type} value={t.type}>{t.label}</SelectItem>)}</SelectContent>
             </Select>
           </label>
           <label className="space-y-1.5 text-sm">
-            <span className="font-medium">这份文件属于哪个城市（没有行政区划代码时使用）</span>
+            <span className="font-medium">{tr("这份文件属于哪个城市（没有行政区划代码时使用）", "Which city (used when there is no division code)")}</span>
             <Select value={city} onValueChange={setCity}>
-              <SelectTrigger aria-label="所属城市"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={tr("所属城市", "City")}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>不指定</SelectItem>
+                <SelectItem value={NONE}>{tr("不指定", "Not specified")}</SelectItem>
                 {Object.values(REGION_CODES).map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
               </SelectContent>
             </Select>
           </label>
           <label className="space-y-1.5 text-sm">
-            <span className="font-medium">平台上的数据集名称（来源）</span>
-            <Input value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder="如：金华市校园食堂监督抽检" />
+            <span className="font-medium">{tr("平台上的数据集名称（来源）", "Dataset name on the platform (source)")}</span>
+            <Input value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder={tr("如：金华市校园食堂监督抽检", "e.g. Jinhua school canteen inspections")} />
           </label>
           <label className="space-y-1.5 text-sm">
-            <span className="font-medium">下载日期</span>
+            <span className="font-medium">{tr("下载日期", "Download date")}</span>
             <Input type="date" value={downloadedOn} onChange={(e) => setDownloadedOn(e.target.value)} />
           </label>
           <label className="space-y-1.5 text-sm">
-            <span className="font-medium">CSV 文件（UTF-8）</span>
-            <input type="file" accept=".csv,text/csv" onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} className="block w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-accent file:px-3 file:py-1 file:text-accent-foreground" aria-label="选择 CSV 文件" />
+            <span className="font-medium">{tr("CSV 文件（UTF-8）", "CSV file (UTF-8)")}</span>
+            <input type="file" accept=".csv,text/csv" onChange={(e) => void pickFile(e.target.files?.[0] ?? null)} className="block w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-accent file:px-3 file:py-1 file:text-accent-foreground" aria-label={tr("选择 CSV 文件", "Choose CSV file")} />
           </label>
         </div>
 
         {headers.length > 0 && (
           <>
-            <h2 className="mt-6 mb-1 font-semibold">列对应</h2>
-            <p className="mb-3 text-xs text-muted-foreground">已按平台字段名自动对应并识别表类型（文件编码：{encoding}）。行政区划代码会自动换成地市；数据状态为删除/作废的行不导入。</p>
+            <h2 className="mt-6 mb-1 font-semibold">{tr("列对应", "Column mapping")}</h2>
+            <p className="mb-3 text-xs text-muted-foreground">{tr(`已按平台字段名自动对应并识别表类型（文件编码：${encoding}）。行政区划代码会自动换成地市；数据状态为删除/作废的行不导入。`, `Columns and table type were matched from platform field names (encoding: ${encoding}). Division codes become cities; deleted/void rows are skipped.`)}</p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {table.fields.map((f) => (
                 <label key={f.key} className="space-y-1 text-sm">
@@ -245,7 +249,7 @@ function DataPage() {
                   <Select value={mapping[f.key] ?? NONE} onValueChange={(v) => setMapping((m) => ({ ...m, [f.key]: v }))}>
                     <SelectTrigger aria-label={f.label}><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={NONE}>（不导入）</SelectItem>
+                      <SelectItem value={NONE}>{tr("（不导入）", "(skip)")}</SelectItem>
                       {headers.map((h) => <SelectItem key={h} value={h}>{h}</SelectItem>)}
                     </SelectContent>
                   </Select>
@@ -259,21 +263,21 @@ function DataPage() {
               </table>
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Button onClick={() => runImport.mutate()} disabled={!canEdit || runImport.isPending || missingRequired.length > 0}><Upload className="size-4" />开始导入</Button>
-              {missingRequired.length > 0 && <span className="text-sm text-destructive">还需对应：{missingRequired.map((f) => f.label).join("、")}</span>}
+              <Button onClick={() => runImport.mutate()} disabled={!canEdit || runImport.isPending || missingRequired.length > 0}><Upload className="size-4" />{tr("开始导入", "Start import")}</Button>
+              {missingRequired.length > 0 && <span className="text-sm text-destructive">{tr("还需对应：", "Still to map: ")}{missingRequired.map((f) => f.label).join("、")}</span>}
             </div>
           </>
         )}
         {progress && (
           <div className="mt-4 space-y-1.5">
             <Progress value={progress.done ? 100 : Math.min(95, file ? (progress.rows * 100) / Math.max(1, file.size / 120) : 0)} />
-            <p className="num text-xs text-muted-foreground">{progress.done ? "导入完成，体检指标已重新计算" : `已写入 ${progress.rows} 行…（大文件需要几分钟，请勿关闭页面）`}</p>
+            <p className="num text-xs text-muted-foreground">{progress.done ? tr("导入完成，体检指标已重新计算", "Import complete; metrics recomputed") : tr(`已写入 ${progress.rows} 行…（大文件需要几分钟，请勿关闭页面）`, `${progress.rows} rows written… (large files take minutes; keep this page open)`)}</p>
           </div>
         )}
       </section>
 
       <section className="mt-8">
-        <h2 className="mb-3 font-semibold">已导入的数据</h2>
+        <h2 className="mb-3 font-semibold">{tr("已导入的数据", "Imported data")}</h2>
         <div className="space-y-3">
           {datasets.map((d) => {
             const r = d.report;
@@ -281,22 +285,22 @@ function DataPage() {
               <div key={d.id} className="rounded-xl bg-card shadow-card p-4">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 font-medium">{TABLES.find((t) => t.type === d.table_type)?.label ?? d.table_type}{d.is_sample && <SampleBadge />}{d.status !== "done" && <span className="text-xs text-status-yellow">未完成</span>}{d.status === "done" && <span className={`text-xs ${d.review_status === "approved" ? "text-status-green" : d.review_status === "rejected" ? "text-destructive" : "text-status-yellow"}`}>{d.review_status === "approved" ? "已审阅" : d.review_status === "rejected" ? "已驳回" : "待审阅"}</span>}</div>
-                    <div className="truncate text-xs text-muted-foreground">{d.source_platform} · {d.source_name ?? d.file_name}{d.downloaded_on ? ` · 下载于 ${d.downloaded_on}` : ""} · {new Date(d.created_at).toLocaleString("zh-CN")}</div>
+                    <div className="flex flex-wrap items-center gap-2 font-medium">{TABLES.find((t) => t.type === d.table_type)?.label ?? d.table_type}{d.is_sample && <SampleBadge />}{d.status !== "done" && <span className="text-xs text-status-yellow">{tr("未完成", "Incomplete")}</span>}{d.status === "done" && <span className={`text-xs ${d.review_status === "approved" ? "text-status-green" : d.review_status === "rejected" ? "text-destructive" : "text-status-yellow"}`}>{d.review_status === "approved" ? tr("已审阅", "Approved") : d.review_status === "rejected" ? tr("已驳回", "Rejected") : tr("待审阅", "Pending review")}</span>}</div>
+                    <div className="truncate text-xs text-muted-foreground">{d.source_platform} · {d.source_name ?? d.file_name}{d.downloaded_on ? ` · ${tr("下载于", "downloaded")} ${d.downloaded_on}` : ""} · {new Date(d.created_at).toLocaleString(language === "en" ? "en-US" : "zh-CN")}</div>
                   </div>
-                  <Button variant="ghost" size="icon-sm" onClick={() => remove.mutate(d.id)} disabled={!canEdit || remove.isPending} aria-label="删除数据集"><Trash2 className="size-4" /></Button>
+                  <Button variant="ghost" size="icon-sm" onClick={() => remove.mutate(d.id)} disabled={!canEdit || remove.isPending} aria-label={tr("删除数据集", "Delete dataset")}><Trash2 className="size-4" /></Button>
                 </div>
                 <div className="num mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                  <span>有效行数（可关联且未删除） <b>{d.row_count}</b></span>
+                  <span>{tr("有效行数（可关联且未删除） ", "Valid rows (linkable, not deleted) ")}<b>{d.row_count}</b></span>
                   {r && "rows" in r && <>
-                    <span>原始行数 <b>{r.rows}</b></span>
-                    <span>可关联许可证 <b>{(r.linkRate * 100).toFixed(1)}%</b></span>
-                    <span>时间范围 <b>{r.dateFrom ?? "—"} 至 {r.dateTo ?? "—"}</b></span>
+                    <span>{tr("原始行数 ", "Raw rows ")}<b>{r.rows}</b></span>
+                    <span>{tr("可关联许可证 ", "Linkable licences ")}<b>{(r.linkRate * 100).toFixed(1)}%</b></span>
+                    <span>{tr("时间范围 ", "Date range ")}<b>{r.dateFrom ?? "—"} {tr("至", "to")} {r.dateTo ?? "—"}</b></span>
                   </>}
                 </div>
                 {r && "fields" in r && r.fields.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                    {r.fields.map((f) => <span key={f.field} className="rounded bg-muted px-2 py-0.5 text-muted-foreground">{f.column} → {TABLES.find((t) => t.type === d.table_type)?.fields.find((x) => x.key === f.field)?.label ?? f.field} · 空值 {(f.nullRate * 100).toFixed(1)}%</span>)}
+                    {r.fields.map((f) => <span key={f.field} className="rounded bg-muted px-2 py-0.5 text-muted-foreground">{f.column} → {TABLES.find((t) => t.type === d.table_type)?.fields.find((x) => x.key === f.field)?.label ?? f.field} · {tr("空值", "blank")} {(f.nullRate * 100).toFixed(1)}%</span>)}
                   </div>
                 )}
               </div>

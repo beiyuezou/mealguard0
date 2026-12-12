@@ -2,8 +2,8 @@ import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getOverview } from "@/lib/data.functions";
-import { pct } from "@/lib/scoring";
-import { IssueTag, LightBadge, SampleBadge, useMonthLabel } from "@/components/checkup";
+import { METRICS, pct } from "@/lib/scoring";
+import { IssueTag, LightBadge, METRIC_EN, SampleBadge, useMonthLabel } from "@/components/checkup";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -23,6 +23,7 @@ const overviewQuery = (month: string, region: string, page: number) =>
     queryKey: ["overview", month, region, page],
     queryFn: () => getOverview({ data: { page: Math.max(1, page), ...(month ? { month } : {}), ...(region ? { region } : {}) } }),
   });
+import { StatusMessage } from "@/components/status-message";
 
 export const Route = createFileRoute("/")({
   validateSearch: search,
@@ -39,23 +40,16 @@ export const Route = createFileRoute("/")({
     ],
   }),
   component: Overview,
-  errorComponent: ({ error }: ErrorComponentProps) => <LoadError message={error instanceof Error ? error.message : ""} />,
-  notFoundComponent: () => <NotFoundMsg />,
+  errorComponent: ({ error }: ErrorComponentProps) => <StatusMessage zh="总览加载失败：" en="Overview failed to load: " detail={error instanceof Error ? error.message : ""} />,
+  notFoundComponent: () => <StatusMessage zh="未找到" en="Not found" />,
 });
 
-function LoadError({ message }: { message: string }) {
-  const { t } = useLanguage();
-  return <div className="p-10 text-center text-muted-foreground">{t("总览加载失败：", "Overview failed to load: ")}{message}</div>;
-}
 
-function NotFoundMsg() {
-  const { t } = useLanguage();
-  return <div className="p-10 text-center">{t("未找到", "Not found")}</div>;
-}
 
 function Overview() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const monthLabel = useMonthLabel();
+  const issueLabel = (i: string) => (language === "en" ? (METRIC_EN[METRICS.find((m) => m.label === i)?.key ?? ""] ?? i) : i);
   const raw = Route.useSearch();
   const s = { month: raw.month ?? "", region: raw.region ?? "", page: raw.page ?? 1 };
   const navigate = Route.useNavigate();
@@ -123,7 +117,7 @@ function Overview() {
                         <td className="px-4 py-3.5 whitespace-nowrap text-muted-foreground">{r.region}</td>
                         <td className="num px-4 py-3.5 text-right text-lg font-semibold">{r.score}</td>
                         <td className="px-4 py-3.5"><LightBadge light={r.light} /></td>
-                        <td className="px-5 py-3.5">{r.issues.length ? <div className="flex flex-wrap gap-1.5">{r.issues.map((i) => <IssueTag key={i}>{i}</IssueTag>)}</div> : <span className="text-muted-foreground">—</span>}</td>
+                        <td className="px-5 py-3.5">{r.issues.length ? <div className="flex flex-wrap gap-1.5">{r.issues.map((i) => <IssueTag key={i}>{issueLabel(i)}</IssueTag>)}</div> : <span className="text-muted-foreground">—</span>}</td>
                       </tr>
                     ))}
                   </tbody>

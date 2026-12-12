@@ -29,7 +29,7 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-## Project rules (食堂体检官)
+## Project rules (MealSafe / 食堂体检官)
 - UI language uses the root `LanguageProvider` and explicit Chinese/English text pairs; never translate raw records or change server computations. Default to Chinese for identical SSR and hydration output.
 - Shared board navigation and the floating AI entry live in `workspace-navigation.tsx`, mounted around the root outlet; preserve the existing board/chat routes and auth checks because this is presentation-only navigation.
 - All metric math, lights and risk scores live in `src/lib/scoring.ts` (pure, unit-tested); the AI never computes numbers — it only explains tool results. Why: the brief forbids invented numbers.
@@ -49,3 +49,5 @@ use the editor.
 - Recompute SQL reads `approved_rec_*` views, which only include datasets with `review_status='approved'`; new imports are `pending` until approved on /review. Why: human review before data affects lights.
 - Sensitive columns (fund-flow payer/bill_no, meal-fee bill_no, correction contact) are AES-GCM encrypted in `crypto.server.ts` with `DATA_ENC_KEY`; payee stays plain because SQL matches it to invoice suppliers. Why: storage encryption without breaking reconciliation.
 - Data source (浙江省公共数据开放平台) is shown in the site footer, AI citations and reports; security headers (HSTS etc.) are set in `src/server.ts`.
+- Relate graph: one model in `src/lib/graph.ts` (pure). Repo copy is single-file `graph/mealsafe.rl` + `graph/mealsafe.cypher`, rebuilt by `scripts/export-graph.ts` (no BEGIN/COMMIT — the CLI rejects them; the file is rebuilt fresh). The web app loads the same model into an in-memory Relate WASM store in `public/relate-worker.js` via `useRelate`. Why: Workers have no disk; the graph only presents relations, never computes numbers.
+- `public/relate/` is copied from `node_modules/@relate/relate-wasm`; re-copy after upgrading the package. Why: the glue fetches the wasm beside itself and must not be bundled.

@@ -15,7 +15,12 @@ const LanguageContext = createContext<LanguageContextValue>({
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Language>("zh");
+  // 服务端和首屏一律中文，水合后再恢复上次选择，避免水合不一致
   useEffect(() => {
+    if (localStorage.getItem("mealsafe-lang") === "en") setLanguage("en");
+  }, []);
+  useEffect(() => {
+    localStorage.setItem("mealsafe-lang", language);
     document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
   }, [language]);
   return (

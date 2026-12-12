@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/components/language-provider";
 
 export const threadsQuery = queryOptions({ queryKey: ["threads"], queryFn: () => listThreads() });
+import { StatusMessage } from "@/components/status-message";
 
 export const Route = createFileRoute("/chat")({
   ssr: false,
@@ -28,14 +29,10 @@ export const Route = createFileRoute("/chat")({
     ],
   }),
   component: ChatLayout,
-  errorComponent: () => <Msg zh="对话列表加载失败" en="Could not load conversations" />,
-  notFoundComponent: () => <Msg zh="未找到对话" en="Conversation not found" />,
+  errorComponent: () => <StatusMessage zh="对话列表加载失败" en="Could not load conversations" />,
+  notFoundComponent: () => <StatusMessage zh="未找到对话" en="Conversation not found" />,
 });
 
-function Msg({ zh, en }: { zh: string; en: string }) {
-  const { t } = useLanguage();
-  return <div className="p-10 text-center text-muted-foreground">{t(zh, en)}</div>;
-}
 
 function ChatLayout() {
   const { t: tr } = useLanguage();

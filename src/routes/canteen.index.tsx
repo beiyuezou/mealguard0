@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { searchCanteens } from "@/lib/data.functions";
 import { Input } from "@/components/ui/input";
+import { useLanguage } from "@/components/language-provider";
 
 export const Route = createFileRoute("/canteen/")({
   head: () => ({
@@ -21,16 +22,17 @@ export const Route = createFileRoute("/canteen/")({
 });
 
 function CanteenSearch() {
+  const { t } = useLanguage();
   const [q, setQ] = useState("");
   const search = useServerFn(searchCanteens);
   const { data, isFetching } = useQuery({ queryKey: ["search", q], queryFn: () => search({ data: { q } }), enabled: q.trim().length > 0 });
   return (
     <main className="mx-auto max-w-2xl px-4 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight">查找食堂档案</h1>
-      <p className="mt-2 text-sm text-muted-foreground">输入食品经营许可证编号（JY 开头）或食堂名称。</p>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("查找食堂档案", "Find a canteen record")}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{t("输入食品经营许可证编号（JY 开头）或食堂名称。", "Enter a food business licence number (starting with JY) or a canteen name.")}</p>
       <div className="relative mt-6">
         <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="例如：JY1330… 或 西湖实验小学" className="h-11 pl-9" aria-label="许可证编号或食堂名称" />
+        <Input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("例如：JY1330… 或 西湖实验小学", "e.g. JY1330… or a school name")} className="h-11 pl-9" aria-label={t("许可证编号或食堂名称", "Licence number or canteen name")} />
       </div>
       <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
         {(data ?? []).map((c) => (
@@ -41,8 +43,8 @@ function CanteenSearch() {
             </Link>
           </li>
         ))}
-        {q && !isFetching && data?.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">没有找到匹配的食堂</li>}
-        {!q && <li className="px-4 py-6 text-center text-sm text-muted-foreground">也可以在总览的风险排行里点击食堂进入档案</li>}
+        {q && !isFetching && data?.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">{t("没有找到匹配的食堂", "No matching canteen")}</li>}
+        {!q && <li className="px-4 py-6 text-center text-sm text-muted-foreground">{t("也可以在总览的风险排行里点击食堂进入档案", "You can also open a record from the overview risk ranking")}</li>}
       </ul>
     </main>
   );

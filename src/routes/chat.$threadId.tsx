@@ -21,6 +21,7 @@ const threadQuery = (id: string) =>
       return t;
     },
   });
+import { StatusMessage } from "@/components/status-message";
 
 export const Route = createFileRoute("/chat/$threadId")({
   ssr: false,
@@ -30,14 +31,10 @@ export const Route = createFileRoute("/chat/$threadId")({
     return context.queryClient.ensureQueryData(threadQuery(params.threadId));
   },
   component: ThreadPage,
-  errorComponent: () => <Msg zh="对话加载失败" en="Could not load the conversation" />,
-  notFoundComponent: () => <Msg zh="这个对话不存在或已删除" en="This conversation does not exist or was deleted" />,
+  errorComponent: () => <StatusMessage zh="对话加载失败" en="Could not load the conversation" />,
+  notFoundComponent: () => <StatusMessage zh="这个对话不存在或已删除" en="This conversation does not exist or was deleted" />,
 });
 
-function Msg({ zh, en }: { zh: string; en: string }) {
-  const { t } = useLanguage();
-  return <div className="p-10 text-center text-muted-foreground">{t(zh, en)}</div>;
-}
 
 const TOOL_LABEL: Record<string, { label: string; en: string; icon: typeof Search }> = {
   data_status: { label: "查看数据接入情况", en: "Check connected data", icon: Database },

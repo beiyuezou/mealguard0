@@ -27,6 +27,7 @@ const profileQuery = (license: string, month: string) =>
       return r;
     },
   });
+import { StatusMessage } from "@/components/status-message";
 
 export const Route = createFileRoute("/canteen/$license")({
   validateSearch: search,
@@ -47,14 +48,10 @@ export const Route = createFileRoute("/canteen/$license")({
     };
   },
   component: Profile,
-  errorComponent: ({ error }: ErrorComponentProps) => <ProfileError message={error instanceof Error ? error.message : ""} />,
+  errorComponent: ({ error }: ErrorComponentProps) => <StatusMessage zh="档案加载失败：" en="Record failed to load: " detail={error instanceof Error ? error.message : ""} />,
   notFoundComponent: NotFoundProfile,
 });
 
-function ProfileError({ message }: { message: string }) {
-  const { t } = useLanguage();
-  return <div className="p-10 text-center text-muted-foreground">{t("档案加载失败：", "Record failed to load: ")}{message}</div>;
-}
 
 function NotFoundProfile() {
   const { t } = useLanguage();
