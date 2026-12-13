@@ -1,7 +1,10 @@
 # MealGuard
 > A digital health inspector for school canteens: MealGuard turns multi-source school canteen records from the Zhejiang Public Data Open Platform into a multi-dimensional monthly "digital checkup" for parents, regulators and schools. It uses the **Relate embedded graph database** to uncover hidden supply-chain and metric relationships, and a tightly constrained, explainable AI to provide objective interpretation of findings and nutrition advice.
+<img width="2032" height="1132" alt="image" src="https://github.com/user-attachments/assets/b771b0aa-c493-4fa1-95bc-280e36a3e54b" />
 
 ---
+<img width="2298" height="1254" alt="image" src="https://github.com/user-attachments/assets/e4a92b1f-2373-43f9-98ea-16ea103c12bb" />
+
 
 ## Use Cases
 
@@ -10,6 +13,8 @@ Data on food sample retention, tableware disinfection, kitchen temperature and h
 - **Parents**: need to understand complex inspection terminology, know what their child will eat next week, whether meals are nutritionally balanced, and whether there are allergy risks.
 - **Regulators**: need to quickly pinpoint problematic canteens with limited staff, and identify potential "linked risks" and gaps in financial records.
 - **Schools and canteens**: need to standardize menu planning and get genuine feedback and satisfaction ratings from students.
+<img width="2244" height="1224" alt="image" src="https://github.com/user-attachments/assets/56d017f6-3dab-40aa-8574-434170381534" />
+
 
 ### Critical Relationship Networks
 
@@ -23,6 +28,8 @@ In MealGuard, flat tables alone cannot answer the core risk questions. The follo
    Reconciliation models such as money-to-food consistency, spending-to-meals-served matching, and unbroken batch chains rely on closed-loop checks across multiple datasets, and only light up once all required data is connected.
 4. **Canteen → Monthly Checkup → Specific Metrics (`IN_CITY` / `HAS_CHECKUP` / `MEASURES`)**  
    Builds a cross-region, cross-month history graph to analyze seasonal metric fluctuations and remediation trends.
+
+<img width="2292" height="1218" alt="image" src="https://github.com/user-attachments/assets/4cc1d509-dc94-42a3-be17-e57d50dcea54" />
 
 ---
 
@@ -38,6 +45,8 @@ In MealGuard, flat tables alone cannot answer the core risk questions. The follo
   MealGuard is deployed on edge runtimes such as Cloudflare Workers, which have no local disk and cannot read or write local files. The frontend uses `@relate/relate-wasm` to spin up a lightweight, purely in-memory Relate instance inside a Web Worker. When a user opens the graph page, the server returns pre-aggregated graph data that is loaded into memory, Cypher queries run in real time, and the topology is rendered. Everything is discarded when the page closes, giving fast responses with no local data left behind for privacy.
 - **Why not directory mode**:  
   Directory mode is mainly designed for high-frequency concurrent writes with a write-ahead log (WAL). MealGuard's graph is rebuilt offline on a regular schedule from manually reviewed monthly data snapshots, so a read-only single-file snapshot is simpler, lighter and fully traceable.
+<img width="2194" height="1208" alt="image" src="https://github.com/user-attachments/assets/5f3888dd-ec36-4e76-b990-40fe6db82c3a" />
+
 
 ### Graph Schema
 
@@ -54,8 +63,10 @@ The graph model strictly follows the principle of storing only monthly aggregate
 ```
 
 > **Calculation boundary**: All red/yellow/green risk lights and weighted risk scores are calculated strictly by pure functions (`src/lib/scoring.ts`). Relate only stores and displays structured relationships and never invents calculated values.
+<img width="2252" height="1218" alt="image" src="https://github.com/user-attachments/assets/3f068933-4ed4-4e33-9429-b1392bc90354" />
 
 ---
+<img width="2616" height="1534" alt="image" src="https://github.com/user-attachments/assets/3e35d70d-c934-4190-98ef-2dfe36b617ef" />
 
 ## Core Features
 
@@ -69,6 +80,7 @@ The graph model strictly follows the principle of storing only monthly aggregate
 | **Review Workbench** | `/review` & `/data` | Follows the principle "a risk is a lead, not a penalty." Sensitive fields in newly imported datasets are encrypted with AES-256-GCM, and data only affects the main dashboards after a reviewer approves it. |
 
 ---
+<img width="2618" height="1538" alt="image" src="https://github.com/user-attachments/assets/a2873d3b-b6c6-4863-905a-04ad9a7c65a3" />
 
 ## Setup and Running
 
@@ -115,6 +127,7 @@ bunx vitest run
 ```
 
 ---
+<img width="1742" height="1512" alt="image" src="https://github.com/user-attachments/assets/5812c4f6-527c-4caa-b4fe-41921d33c5ab" />
 
 ## Data Storage and Assets
 
@@ -131,3 +144,5 @@ bunx vitest run
 - All public school canteen data in this project comes from the **Zhejiang Public Data Open Platform**.
 - Sensitive transaction fields (including payer accounts, payment document numbers and remediation contact phone numbers) are stored encrypted with AES-256-GCM, balancing public transparency with privacy compliance.
 
+demo url:
+demo video:
