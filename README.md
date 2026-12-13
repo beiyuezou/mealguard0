@@ -1,65 +1,133 @@
-# MealSafe
-（食堂体检官）把浙江公共数据开放平台的校园食堂记录变成每家食堂的月度"体检"，用 Relate 图数据库呈现指标之间的关系，并由 AI 助手只解释系统算出的数字。
+# MealGuard
+> A digital health inspector for school canteens: MealGuard turns multi-source school canteen records from the Zhejiang Public Data Open Platform into a multi-dimensional monthly "digital checkup" for parents, regulators and schools. It uses the **Relate embedded graph database** to uncover hidden supply-chain and metric relationships, and a tightly constrained, explainable AI to provide objective interpretation of findings and nutrition advice.
 
-## 应用场景
-浙江中小学校园食堂的留样、消毒、温湿度预警、索票索证、溯源等数据分散在十几张表里，单看一张表看不出问题在哪、为什么。MealSafe 按食品经营许可证编号把它们拼成一家食堂一个月的档案，给出红黄绿灯和风险分（风险是线索，不是处罚结论）。
+---
 
-至关重要的关系：
-- **指标 → 数据表**：一个红灯来自哪张表；同一张表缺失会同时影响哪些指标（"未接入"不等于"未执行"）。
-- **食堂 → 供应商 ← 其他食堂**：共用同一主要供应商的食堂，一处供应问题可能波及多家。
-- **对账规则 → 数据表**：钱菜一致、支出与供餐一致、批次不断链分别需要哪些（受限）数据，接入后才能亮灯。
-- **食堂 → 城市 / 月度体检 → 指标**：同地区比较和逐月趋势。
+## Use Cases
 
-## Relate 的使用方式
-模式：**单个文件**（`graph/mealsafe.rl`），网页端另以**内存**模式运行同一图模型做展示。
+Data on food sample retention, tableware disinfection, kitchen temperature and humidity alerts, ingredient invoices and certificates, and purchase traceability for primary and secondary school canteens in Zhejiang is usually scattered across a dozen or more separate public datasets. Looking at any single record stream makes it hard to see the full picture, and each stakeholder has different needs:
 
-- 选择此模式的原因：
-  - 单个 `.rl` 文件可以随仓库提交、复制和审阅，任何人克隆仓库后不连数据库就能用 CLI 或 MCP 只读查询全省关系图（`--read-only`），适合课题组共享和 AI 智能体离线使用。
-  - 网站部署在无本地磁盘的边缘环境，无法写文件，所以浏览器里用 Relate 的 WebAssembly 包在模块 worker 中开一个内存库：每次打开「关系图」页面时，服务器返回已算好的关系，载入内存后用 Cypher 查询并绘图，关闭即释放，不留任何数据在浏览器。
-  - 不选目录模式：目录模式带 WAL 和多个文件，适合持续写入；我们的图是从汇总表定期重建的只读快照，单文件更简单。
-- 图模型的内容（只放月度汇总，不含原始记录和个人信息）：
-  ```text
-  (:Canteen {id, label})-[:IN_CITY]->(:City)
-  (:Canteen)-[:HAS_CHECKUP]->(:Checkup {label: 月份, light, value: 风险分})      // 网页内存图
-  (:Checkup)-[:MEASURES {value}]->(:Metric {label, light, value})               // 网页内存图
-  (:Metric)-[:FROM_TABLE]->(:Dataset {label, note: "浙江省公共数据开放平台"})
-  (:Canteen)-[:BUYS_FROM {value: 份额}]->(:Supplier)
-  (:Canteen)-[:HAS_DATA {value: "月份:记录数"}]->(:Dataset)                     // 仓库单文件图
-  (:Rule {label: 钱菜一致|支出与供餐一致|批次不断链})-[:USES]->(:Dataset)
-  ```
-  灯号在读取时由 `src/lib/scoring.ts` 计算，图只保存结果，不重新计算任何数字。
+- **Parents**: need to understand complex inspection terminology, know what their child will eat next week, whether meals are nutritionally balanced, and whether there are allergy risks.
+- **Regulators**: need to quickly pinpoint problematic canteens with limited staff, and identify potential "linked risks" and gaps in financial records.
+- **Schools and canteens**: need to standardize menu planning and get genuine feedback and satisfaction ratings from students.
 
-## 设置和运行
-先决条件：Bun 1.x、可访问项目数据库的 `PG*` 环境变量（仅导出图时需要）、Relate CLI。
+### Critical Relationship Networks
 
+In MealGuard, flat tables alone cannot answer the core risk questions. The following graph relationships are essential:
+
+1. **Canteen → Supplier ← Other Canteens (`BUYS_FROM`)**  
+   Many schools share the same bulk ingredient suppliers. When a quality alert is raised for an ingredient batch or a supplier, the graph instantly reaches every connected school, enabling "one alert, network-wide check."
+2. **Metric → Dataset (`FROM_TABLE`)**  
+   Makes clear which raw dataset each red/yellow checkup light is calculated from, and distinguishes "data not connected" (gray) from "requirement not met" (red) to avoid misjudgment.
+3. **Reconciliation Rule → Dataset (`USES`)**  
+   Reconciliation models such as money-to-food consistency, spending-to-meals-served matching, and unbroken batch chains rely on closed-loop checks across multiple datasets, and only light up once all required data is connected.
+4. **Canteen → Monthly Checkup → Specific Metrics (`IN_CITY` / `HAS_CHECKUP` / `MEASURES`)**  
+   Builds a cross-region, cross-month history graph to analyze seasonal metric fluctuations and remediation trends.
+
+---
+
+## How Relate Is Used
+
+**Operating mode**: **Single file (`graph/mealsafe.rl`)** combined with **in-browser memory mode (WebAssembly In-Memory)**.
+
+### Why This Mode
+
+- **Single-file mode (offline, portable, easy to share for review)**:  
+  The entire graph is stored in one `.rl` file and versioned directly in the Git repository. Any researcher or reviewer who clones the project can run full read-only Cypher queries through the Relate CLI or MCP **without configuring any database server**, which is ideal for offline AI agent analysis and sharing within research teams.
+- **In-browser memory mode (fits stateless edge runtimes)**:  
+  MealGuard is deployed on edge runtimes such as Cloudflare Workers, which have no local disk and cannot read or write local files. The frontend uses `@relate/relate-wasm` to spin up a lightweight, purely in-memory Relate instance inside a Web Worker. When a user opens the graph page, the server returns pre-aggregated graph data that is loaded into memory, Cypher queries run in real time, and the topology is rendered. Everything is discarded when the page closes, giving fast responses with no local data left behind for privacy.
+- **Why not directory mode**:  
+  Directory mode is mainly designed for high-frequency concurrent writes with a write-ahead log (WAL). MealGuard's graph is rebuilt offline on a regular schedule from manually reviewed monthly data snapshots, so a read-only single-file snapshot is simpler, lighter and fully traceable.
+
+### Graph Schema
+
+The graph model strictly follows the principle of storing only monthly aggregates and relationship facts, with no student or personal sensitive information:
+
+```text
+(:Canteen {id, label})-[:IN_CITY]->(:City {name})
+(:Canteen)-[:HAS_CHECKUP]->(:Checkup {label: month, light, value: risk score})
+(:Checkup)-[:MEASURES {value}]->(:Metric {label, light, value})
+(:Metric)-[:FROM_TABLE]->(:Dataset {label, note: "Zhejiang Public Data Open Platform"})
+(:Canteen)-[:BUYS_FROM {value: purchase share}]->(:Supplier {name})
+(:Canteen)-[:HAS_DATA {value: "month:record count"}]->(:Dataset)
+(:Rule {label: "Money-Food Consistency"|"Spending-Meals Consistency"|"Unbroken Batch Chain"})-[:USES]->(:Dataset)
+```
+
+> **Calculation boundary**: All red/yellow/green risk lights and weighted risk scores are calculated strictly by pure functions (`src/lib/scoring.ts`). Relate only stores and displays structured relationships and never invents calculated values.
+
+---
+
+## Core Features
+
+| Module | Route | Purpose and Capabilities |
+| :--- | :--- | :--- |
+| **Parent Dashboard** | `/board/parent` | Simple red/yellow/green traffic lights. Click through to see the exact deduction formula and the regulation behind it, closing the expertise gap. |
+| **Regulator Dashboard** | `/board/regulator` | Calculates a weighted risk score as "red lights × 20 + yellow lights × 8" to produce a targeted inspection list, with three built-in financial reconciliation checks. |
+| **Student Menu & Nutrition** | `/board/student` | AI-structured parsing of weekly menus, food pyramid proportions and nutrition radar, alerts for repeated fried or processed meat dishes, family dinner suggestions to balance the day (Dinner Balance), and anonymous student food safety feedback. |
+| **Embedded Graph Explorer** | `/graph` | Multi-column relationship graph powered by Relate WASM, with 4 built-in Cypher exploration queries to trace cross-school supply chains in one click. |
+| **Safe, Explainable AI** | `/chat` | Supports Chinese and English, connected to read-only graph tools, and strictly limited to explaining objective facts calculated by the system, with source citations. |
+| **Review Workbench** | `/review` & `/data` | Follows the principle "a risk is a lead, not a penalty." Sensitive fields in newly imported datasets are encrypted with AES-256-GCM, and data only affects the main dashboards after a reviewer approves it. |
+
+---
+
+## Setup and Running
+
+### Prerequisites
+- **Runtime**: Bun 1.x / Node 20+
+- **Relate CLI**: v1.6.0+ (for exploring the local single-file database and MCP access)
+
+### 1. Install the Relate CLI
 ```sh
-# 1. 安装 Relate CLI（脚本会校验签名和 SHA-256，只把二进制装到 ~/.local/bin）
+# Download and run the Relate binary install script
 curl -sSfL https://relatedb.ai/install.sh -o /tmp/relate-install.sh && bash /tmp/relate-install.sh && rm /tmp/relate-install.sh
-export PATH="$HOME/.local/bin:$PATH"   # 若提示 relate: command not found
-relate --version                         # Relate v1.6.0
+export PATH="$HOME/.local/bin:$PATH"
+relate --version
+```
 
-# 2. 安装依赖并启动网站（浏览器端引擎已放在 public/relate/）
+### 2. Start the Local Development Environment
+```sh
 bun install
-bun run dev                              # 打开 /graph 查看关系图
+bun run dev
+# Visit http://localhost:8080 to try all dashboards and the in-memory graph at /graph
+```
 
-# 3. 从数据库重建单文件图（写 graph/mealsafe.cypher 与 graph/mealsafe.rl，并核对节点/关系数）
-bun scripts/export-graph.ts
-
-# 4. 只读查询，得到第一批结果
+### 3. Explore the Single-File Graph Read-Only with the Relate CLI
+```sh
+# Count the checkup metrics linked to each public dataset
 relate --database graph/mealsafe.rl --read-only --mode envelope \
-  -c "MATCH (m:Metric)-[:FROM_TABLE]->(d:Dataset) RETURN d.label AS dataset, count(m) AS metrics ORDER BY metrics DESC LIMIT 10"
-relate --database graph/mealsafe.rl --read-only --mode envelope \
-  -c "MATCH (c:Canteen)-[:HAS_DATA]->(d:Dataset) RETURN d.label AS dataset, count(c) AS canteens ORDER BY canteens DESC LIMIT 10"
+  -c "MATCH (m:Metric)-[:FROM_TABLE]->(d:Dataset) RETURN d.label AS dataset, count(m) AS linked_metrics ORDER BY linked_metrics DESC LIMIT 10"
 
-# 5. 给本地 AI 智能体用（MCP，只读）
+# Find the data sources connected to the most canteens
+relate --database graph/mealsafe.rl --read-only --mode envelope \
+  -c "MATCH (c:Canteen)-[:HAS_DATA]->(d:Dataset) RETURN d.label AS dataset, count(c) AS canteen_coverage ORDER BY canteen_coverage DESC LIMIT 10"
+```
+
+### 4. Connect a Local AI Agent (MCP)
+With the Model Context Protocol, you can mount the local read-only graph database as an external knowledge source in Claude Desktop or other AI agent tools:
+```sh
 relate serve --mcp stdio --database graph/mealsafe.rl --read-only
 ```
 
-## 数据存储位置
-- `graph/mealsafe.rl` — Relate 单文件图库（持久化，可提交）。
-- `graph/mealsafe.cypher` — 同一张图的 Cypher 种子脚本，可人工审阅 diff，也可重新导入。
-- `scripts/export-graph.ts` — 重建上述两个文件的脚本。
-- `public/relate/` — 浏览器用的 Relate WebAssembly 引擎；`public/relate-worker.js` 运行内存库。
-- 原始记录与月度汇总在 Lovable Cloud 数据库（`rec_*`、`monthly_metrics`），不在仓库中。
+### 5. Run the Quality and Compliance Test Suite
+```sh
+bunx vitest run
+# Runs the full unit test suite for scoring functions, graph building, nutrition radar, encryption and masking, and reconciliation checks
+```
 
-数据来源：浙江省公共数据开放平台。
+---
+
+## Data Storage and Assets
+
+- `graph/mealsafe.rl`: The persistent single-file graph database compiled by Relate (committed to the Git repository).
+- `graph/mealsafe.cypher`: Cypher seed script for rebuilding the graph, readable for manual verification and version diff review.
+- `scripts/export-graph.ts`: End-to-end script that extracts data from the business summary tables and regenerates the `.cypher` and `.rl` files.
+- `public/relate/`: Static Relate WebAssembly engine bundle loaded and run in the browser.
+- `src/lib/graph.ts`: Pure-function graph builder and mapping of parameterized Cypher queries.
+
+---
+
+## Data Sources and Compliance
+
+- All public school canteen data in this project comes from the **Zhejiang Public Data Open Platform**.
+- Sensitive transaction fields (including payer accounts, payment document numbers and remediation contact phone numbers) are stored encrypted with AES-256-GCM, balancing public transparency with privacy compliance.
+
