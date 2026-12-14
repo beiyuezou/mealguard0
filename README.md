@@ -144,5 +144,6 @@ bunx vitest run
 - All public school canteen data in this project comes from the **Zhejiang Public Data Open Platform**.
 - Sensitive transaction fields (including payer accounts, payment document numbers and remediation contact phone numbers) are stored encrypted with AES-256-GCM, balancing public transparency with privacy compliance.
 
-demo url:mealguard0.lovable.app
+demo url:https://mealguard0.lovable.app
+
 demo video:https://youtu.be/VxeLjWXt0Jo
